@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2efe7">
+<title>字潮 | The Tide of Words</title>
+<meta name="description" content="万字游成一尾鲸。一件关于语言、海与墨的动态交互艺术。">
+<style>
+:root{--paper:#f1eee5;--ink:#20221e;--soft:#6e6d62;--red:#ac3b2e;--hair:#aaa699;font-family:"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;line-height:1.5;color:var(--ink);background:#dedbcf;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;background:radial-gradient(ellipse at 20% 20%,#eae7dc,#dedbd0);padding:clamp(10px,1.35vw,25px)}
+::selection{background:#ac3b2e;color:#f4ede1}
+.poster{position:relative;overflow:hidden;width:100%;max-width:1700px;min-height:calc(100svh - 2 * clamp(10px,1.35vw,25px));margin:auto;background:var(--paper);display:flex;flex-direction:column;padding:clamp(16px,2.7vw,48px) clamp(18px,4vw,70px) clamp(14px,2.4vw,34px);box-shadow:0 2px 8px #322e2710,0 18px 45px #322e2718;border:1px solid #cfcbc0;isolation:isolate}
+.poster:before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");mix-blend-mode:multiply;opacity:.16}
+.poster:after{content:"";pointer-events:none;z-index:1;position:absolute;inset:0;background:radial-gradient(ellipse at center,#f8f7ee00 50%,#9d90701a);box-shadow:inset 0 0 38px #d0c4aa28}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #97978a80;padding-bottom:13px;gap:16px;position:relative;z-index:4;font:500 10px/1.35 "Helvetica Neue",Arial,"Noto Sans CJK SC",sans-serif;letter-spacing:.14em}
+header .project{display:flex;align-items:center;gap:12px;text-transform:uppercase;color:#48493f}.project-mark{width:11px;height:11px;background:var(--red);border-radius:50%;display:block}.project em{font-style:normal;color:#858276;letter-spacing:.11em}
+.header-right{text-align:right;letter-spacing:.14em;color:#77776a}.header-right b{font-weight:600;color:var(--ink)}
+.title-row{display:flex;justify-content:space-between;gap:25px;align-items:flex-start;position:relative;z-index:4;padding-top:clamp(15px,2vw,32px);pointer-events:none;flex:0 0 auto}
+.title-block{display:flex;align-items:center;gap:17px}
+h1{font-family:"Noto Serif CJK SC","Songti SC","SimSun",serif;font-size:clamp(61px,9.2vw,150px);font-weight:900;line-height:1.13;letter-spacing:-.08em;margin:0;color:#24251f;white-space:nowrap;text-rendering:optimizeLegibility}
+.red-seal{display:flex;align-items:center;justify-content:center;align-self:flex-end;position:relative;margin:0 5px 11px;width:clamp(27px,3.15vw,47px);height:clamp(30px,3.5vw,51px);border:1.3px solid var(--red);outline:1px solid var(--red);outline-offset:-4px;color:var(--red);font-size:clamp(17px,2.2vw,30px);font-weight:700;line-height:1;transform:rotate(-7deg);opacity:.94}
+.title-side{margin-top:clamp(13px,2.1vw,27px);display:flex;align-items:flex-start;gap:16px;text-align:right}
+.english-title{font:500 clamp(17px,2.4vw,36px)/1.02 "Times New Roman","Noto Serif",Georgia,serif;letter-spacing:-.035em;text-transform:uppercase;text-align:right;white-space:nowrap}
+.english-title span{display:block;font-size:.48em;letter-spacing:.15em;line-height:1.8;color:var(--soft);margin-top:7px;font-family:Arial,sans-serif}
+.vertical-caption{writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap;font-size:12px;letter-spacing:.3em;color:var(--soft);padding-left:11px;border-left:1px solid #b9b4a6}
+.art{position:relative;width:100%;flex:1;min-height:clamp(320px,44vw,640px);max-height:700px;margin-top:clamp(-16px,-1vw,-8px);margin-bottom:clamp(-14px,-1vw,-8px);display:grid;place-items:center;isolation:isolate}
+.art canvas{width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:pan-y;cursor:crosshair;outline:none}
+.art canvas:focus-visible{outline:1px dashed #ac3b2e80;outline-offset:5px}
+.art-caption{position:absolute;width:100%;left:0;bottom:11px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none;color:#8d897c;z-index:2;font:400 11px/1.45 "Noto Sans CJK SC","Microsoft YaHei",sans-serif;letter-spacing:.07em}
+.art-caption .tiny-mark{display:flex;align-items:center;gap:8px}.tiny-mark:before{content:"";display:block;width:22px;height:1px;background:#a8a292}
+.art-caption .counter{font:11px/1.2 "Courier New",monospace;font-variant-numeric:tabular-nums;color:#827d71;letter-spacing:.05em}
+.bottom{position:relative;z-index:4;padding-top:clamp(16px,2.1vw,30px);border-top:1px solid #97978a80;display:grid;grid-template-columns:minmax(0,1fr) 1fr minmax(0,1fr);gap:14px;align-items:end}
+.poem-block{grid-column:2;text-align:center;align-self:center;min-width:0;white-space:nowrap;position:relative}
+.poem{font-weight:500;font-size:clamp(13px,1.55vw,23px);letter-spacing:.14em;line-height:1.6;margin:0;opacity:1;transition:opacity .45s;white-space:nowrap}
+.poem.switching{opacity:0}.poem .mark{color:var(--red);font-weight:650}.poem-translation{display:block;margin-top:5px;font:10px/1.4 Georgia,"Times New Roman",serif;color:#898476;letter-spacing:.065em;white-space:nowrap}
+.colophon{align-self:end;font:400 10px/1.65 "Helvetica Neue",Arial,"Noto Sans CJK SC",sans-serif;letter-spacing:.1em;color:#79786d;white-space:nowrap}
+.colophon b{display:block;font-weight:600;color:#4a4a40;letter-spacing:.13em}
+.interact{align-self:end;justify-self:end;text-align:right;color:#5d5e54;font:400 11px/1.65 "Noto Sans CJK SC","Microsoft YaHei",sans-serif;letter-spacing:.055em;white-space:nowrap}
+.interact .red{color:var(--red);font-weight:600;display:block;letter-spacing:.08em}.interact .red:before{content:"";width:5px;height:5px;display:inline-block;border-radius:50%;background:var(--red);margin:0 7px 2px 0}.screen-reader{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:1000px){.poster{min-height:min(calc(100svh - 2 * clamp(10px,1.35vw,25px)),1000px)}.art{height:min(53vh,640px);min-height:360px}}
+@media(min-width:1500px){.art{min-height:540px}.poster{min-height:calc(100svh - 40px)}}
+@media(max-width:800px){.poster{padding:22px 22px 25px;min-height:calc(100svh - 20px)}header{font-size:9px;letter-spacing:.06em}.project{gap:7px!important}.title-row{padding-top:25px;align-items:flex-start}.title-block{gap:8px}.title-side{gap:8px;margin-top:15px}.vertical-caption{font-size:10px;letter-spacing:.2em;padding-left:7px}.art{min-height:360px;margin:0 -6px;width:calc(100% + 12px);flex:1}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:27px 12px}.poem-block{grid-column:1/-1;grid-row:1}.colophon{grid-column:1;grid-row:2}.interact{grid-column:2;grid-row:2}.poem{font-size:16px;letter-spacing:.11em}}
+@media(max-width:480px){body{padding:8px}.poster{min-height:calc(100svh - 16px);padding:19px 15px 20px}.title-block{gap:3px}.title-row{padding-top:22px;gap:5px}h1{font-size:66px}.title-side{gap:8px;margin-top:11px}.english-title{font-size:21px}.english-title span{font-size:9px;letter-spacing:.1em}.vertical-caption{font-size:9px}.red-seal{width:23px;height:27px;font-size:16px;outline-offset:-3px;margin:0 1px 5px 5px}.art{min-height:335px;max-height:620px;margin:0 -7px;width:calc(100% + 14px)}.art-caption{bottom:15px;font-size:9px;letter-spacing:.01em}.art-caption .tiny-mark:before{width:11px}.art-caption .counter{font-size:9px}.bottom{gap:25px 4px}.poem{font-size:15px;letter-spacing:.045em}.poem-translation{font-size:9px;letter-spacing:.035em}.colophon,.interact{font-size:9px;letter-spacing:.025em}.header-right{font-size:8px}.project em{display:none}}
+@media(prefers-reduced-motion:reduce){.poem{transition:none}.art canvas{cursor:default}}
+</style>
+</head>
+<body>
+<main class="poster" aria-label="字潮动态展览海报">
+<header><div class="project"><span class="project-mark" aria-hidden="true"></span> 墨海 · 动态文字实验 <em> / INK STUDIES</em></div><div class="header-right"><b>FIG. 02</b> &nbsp;·&nbsp; 交互版画<br> DIGITAL EDITION · 2026</div></header>
+<section class="title-row" aria-label="作品名称">
+ <div class="title-block"><h1>字潮</h1><span class="red-seal" aria-hidden="true">潮</span></div>
+ <div class="title-side"><div class="english-title">THE TIDE<br>OF WORDS<span>AN OCEAN OF INK</span></div><div class="vertical-caption">海无言，字有潮</div></div>
+</section>
+<section class="art" aria-label="交互艺术画幅">
+ <canvas id="ocean" tabindex="0" role="img" aria-label="成千上万的墨色汉字聚集成游动的鲸。移动鼠标可扰动字潮，点击或按空格可将鲸拆散并重聚。"></canvas>
+ <div class="art-caption"><span class="tiny-mark">字从虚空游来，又归于墨海。</span><span class="counter"><span id="marks">0</span> GLYPHS / ONE WHALE</span></div>
+</section>
+<footer class="bottom">
+ <div class="colophon"><b>言语与形 · 02</b>粒子书写 / PARTICLE INK</div>
+ <div class="poem-block" aria-live="polite"><p class="poem" id="poem">万字沉入海<span class="mark">，</span>一尾鲸自墨里醒来<span class="mark">。</span></p><span class="poem-translation" id="translation">In a sea of words, a whale wakes from ink.</span></div>
+ <div class="interact"><span class="red">移动鼠标 · 字随潮动</span>点击海面 / 再次聚合</div>
+</footer>
+<p id="status" class="screen-reader" aria-live="polite"></p>
+</main>
+<script>
+'use strict';
+const canvas=document.getElementById('ocean'),ctx=canvas.getContext('2d',{alpha:true});
+const W=1000,H=525,INK='#292b25',RED='#ac3b2e',PAPER='#f1eee5';
+const motion=matchMedia('(prefers-reduced-motion: reduce)');let reduced=motion.matches;
+const letters='海潮鲸墨深游浮沉水波字言息声万无涯静归风光夜月空云长流游来往远孤梦沙墨岛海岸白黑零一半醒行书';
+const marks=['·','丶','〃','。','︰','︿','﹏','∴','∵','∶','i','l','s','o','n','m','w','t','~','、','々','二','三','一','丨','川'];
+const oceanTexts=['海','潮','字','浮','沉','墨','言','無','歸','游','深','息','潮','海'];
+const poemLines=[
+ ['万字沉入海<span class="mark">，</span>一尾鲸自墨里醒来<span class="mark">。</span>','In a sea of words, a whale wakes from ink.'],
+ ['潮水不说话<span class="mark">，</span>它把沉默写成了鲸<span class="mark">。</span>','The tide speaks only in the shape of a whale.'],
+ ['将一切言语交给海<span class="mark">，</span>让它们有自己的游向<span class="mark">。</span>','Give your words to the sea, and let them swim.'],
+ ['散去的是字<span class="mark">，</span>归来的仍是海<span class="mark">。</span>','Words dissolve; the ocean returns.']
+];
+const rng=seed=>()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+let rand=rng(120257);
+const whaleD='M 124 244 C 149 236 169 228 195 213 C 226 194 257 179 290 165 C 341 145 397 135 447 140 Q 462 122 486 116 Q 478 127 490 140 C 554 137 620 145 681 159 C 737 167 789 172 827 188 C 876 209 904 237 888 260 C 876 278 837 276 798 282 C 762 293 733 309 695 321 C 629 341 545 345 476 333 C 401 322 337 298 281 278 C 244 266 209 249 177 251 C 151 253 137 263 123 266 L 91 286 Q 66 301 30 303 Q 63 280 75 254 Q 59 241 31 207 Q 79 212 100 228 Z';
+const nearFinD='M 694 286 Q 708 305 677 337 C 649 364 620 396 575 414 Q 534 433 526 419 Q 576 371 602 322 Q 619 298 652 285 Z';
+const farFinD='M 707 289 Q 727 312 700 341 Q 668 367 651 371 Q 659 352 683 302 Z';
+const shapeCanvas=document.createElement('canvas');shapeCanvas.width=W;shapeCanvas.height=H;
+const sc=shapeCanvas.getContext('2d',{willReadFrequently:true});sc.fillStyle='#000';sc.fill(new Path2D(whaleD));sc.fill(new Path2D(farFinD));sc.fill(new Path2D(nearFinD));
+const alpha=sc.getImageData(0,0,W,H).data;
+function inside(x,y){return x>=0&&x<W&&y>=0&&y<H&&alpha[(Math.floor(y)*W+Math.floor(x))*4+3]>128}
+const points=[],streams=[],inkRims=[];
+function makePoint(x,y,opts={}){let r=rand(),red=opts.red??rand()<.006;let glyph=opts.glyph??(r<.55?letters[Math.floor(rand()*letters.length)]:r<.73?marks[Math.floor(rand()*marks.length)]:null);
+ let shade=opts.shade??Math.min(.91,Math.max(.16,.79+.13*Math.sin((y-110)*.035)+.24*(rand()-.5)));
+ if(x>790&&y<267)shade=Math.min(.92,shade+.08);
+ if(y>295&&x>300&&x<790)shade*=Math.max(.74,1-(y-295)*.0026);
+ if(x<180)shade=Math.min(.86,shade*.88+.05);
+ let s=opts.size??(glyph?4.3+rand()*3.3:1.4+rand()*1.6);
+ let spread=opts.stream?130:245+rand()*180;
+ return {hx:x,hy:y,x:x+(rand()-.5)*spread,y:y+(rand()-.5)*spread,vx:0,vy:0,phase:rand()*Math.PI*2,shade,size:s,glyph,red,stream:!!opts.stream,seed:rand(),delay:rand()*.75}
+}
+// A dense, irregular letterpress impression rather than a pre-rendered bitmap.
+for(let y=97;y<437;y+=4.65){for(let x=24;x<910;x+=4.65){
+ const px=x+(rand()-.5)*2.6,py=y+(rand()-.5)*2.6;
+ if(inside(px,py)){
+  // Mouth and ventral throat ridges are subtle negative space fields.
+  const mouthY=257+10*Math.sin((px-742)*.012);
+  if(px>734&&px<886&&Math.abs(py-mouthY)<2.7&&rand()<.86)continue;
+  let shadow=undefined;
+  if(px>650&&px<805&&py>284&&py<318){
+   const l=(py-(281+(px-650)*.03))%8;
+   if(l<1.65&&rand()<.66)shadow=.21+rand()*.18;
+  }
+  points.push(makePoint(px,py,{shade:shadow}));
+ }
+}}
+for(let i=0;i<100;i++){const a=rand()*Math.PI*2,r=rand()*6;points.push(makePoint(842+Math.cos(a)*r,231+Math.sin(a)*r*.65,{glyph:null,size:1.2+rand()*1.2,shade:.93,red:false}))}
+for(let i=0;i<220;i++){
+ let t=rand(),x=94+760*t,y=163-20*Math.sin(t*Math.PI)+18*Math.sin(t*5),j=(rand()-.5)*28;
+ if(rand()>.45)y=330+35*Math.sin(t*Math.PI)+20*Math.cos(t*4);
+ inkRims.push(makePoint(x,y+j,{glyph:rand()>.6?letters[Math.floor(rand()*letters.length)]:null,size:.8+rand()*2.4,shade:.07+rand()*.16,stream:true,red:rand()<.04}));
+}
+// Loose tide lines: an ink wake trails behind the flukes; small sea-borne letters escape the silhouette.
+for(let i=0;i<600;i++){
+ const p=rand(),band=Math.floor(rand()*6),x=8+p*345,y=238+Math.sin(p*6.4+band*.66)*23+(band-2.5)*18+(rand()-.5)*(7+p*25);
+ streams.push(makePoint(x,y,{stream:true,shade:(.07+rand()*.25)*(1-p*.40),size:rand()>.4?2.6+rand()*3:.7+rand()*1.2,glyph:rand()<.28?oceanTexts[Math.floor(rand()*oceanTexts.length)]:null,red:rand()<.018}));
+}
+for(let i=0;i<350;i++){
+ let x=35+rand()*928,y=48+rand()*422;
+ if(inside(x,y))continue;
+ streams.push(makePoint(x,y,{stream:true,shade:.025+rand()*.11,size:.6+rand()*2.7,glyph:rand()<.12?oceanTexts[Math.floor(rand()*oceanTexts.length)]:null,red:false}));
+}
+const all=[...streams,...inkRims,...points];document.getElementById('marks').textContent=points.length.toLocaleString('en-US');
+const spriteSize=28, atlas=document.createElement('canvas'), atlasChars=[...new Set(letters.split('').concat(marks,oceanTexts))];atlas.width=spriteSize*12;atlas.height=spriteSize*Math.ceil(atlasChars.length/12)*2;
+const ac=atlas.getContext('2d');const sprites=new Map();
+function createAtlas(){
+ ac.clearRect(0,0,atlas.width,atlas.height);ac.textAlign='center';ac.textBaseline='middle';ac.font='600 19px "Noto Serif CJK SC", "Songti SC", "SimSun", serif';
+ let rows=Math.ceil(atlasChars.length/12);
+ for(let i=0;i<atlasChars.length;i++){let col=i%12,row=Math.floor(i/12);let a=[col*spriteSize,row*spriteSize];sprites.set(atlasChars[i],a);ac.fillStyle=INK;ac.fillText(atlasChars[i],a[0]+14,a[1]+14);ac.fillStyle=RED;ac.fillText(atlasChars[i],a[0]+14,a[1]+rows*spriteSize+14)}
+}
+createAtlas();document.fonts&&document.fonts.ready.then(()=>{createAtlas();if(reduced)render(performance.now(),true)});
+let cssW=0,cssH=0,dpr=1,scale=1,offsetX=0,offsetY=0,raf=0,frameTime=-100;
+let begin=performance.now(),last=begin,pointer={x:-1000,y:-1000,vx:0,vy:0,last:0,active:false},burstUntil=0,poemIndex=0,poemTimer=0,burstOrigin={x:480,y:245};
+function resize(){
+ const box=canvas.getBoundingClientRect();if(box.width<1||box.height<1)return;
+ cssW=box.width;cssH=box.height;dpr=Math.min(cssW<600?1.5:2,window.devicePixelRatio||1);
+ canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);
+ // Horizontal art remains expansive; tall screens allow the unoccupied paper to breathe.
+ scale=Math.min(cssW/980,cssH/480);offsetX=(cssW-W*scale)/2;offsetY=(cssH-H*scale)/2;
+ if(reduced)render(performance.now(),true);
+}
+function modelPosition(e){const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left-offsetX)/scale,y:(e.clientY-b.top-offsetY)/scale}}
+function move(e){let p=modelPosition(e),t=performance.now(),d=Math.max(16,t-pointer.last);pointer.vx=Math.max(-17,Math.min(17,(p.x-pointer.x)*16/d));pointer.vy=Math.max(-17,Math.min(17,(p.y-pointer.y)*16/d));pointer.x=p.x;pointer.y=p.y;pointer.last=t;pointer.active=true;if(reduced)render(t,true)}
+function leave(){pointer.active=false}
+canvas.addEventListener('pointermove',move,{passive:true});canvas.addEventListener('pointerleave',leave);canvas.addEventListener('pointercancel',leave);
+canvas.addEventListener('pointerdown',e=>{move(e);canvas.focus({preventScroll:true})},{passive:true});
+function changePoem(){
+ const poem=document.getElementById('poem'),trans=document.getElementById('translation');clearTimeout(poemTimer);poemIndex=(poemIndex+1)%poemLines.length;
+ if(reduced){poem.innerHTML=poemLines[poemIndex][0];trans.textContent=poemLines[poemIndex][1];return}
+ poem.classList.add('switching');poemTimer=setTimeout(()=>{poem.innerHTML=poemLines[poemIndex][0];trans.textContent=poemLines[poemIndex][1];poem.classList.remove('switching')},460)
+}
+function burst(origin){
+ const t=performance.now();changePoem();document.getElementById('status').textContent='字潮散开，正在重新聚合。';
+ if(reduced)return;
+ burstOrigin=origin;burstUntil=t+1250;
+ for(const p of points){const dx=p.x-origin.x,dy=p.y-origin.y,m=Math.hypot(dx,dy)||1;let power=8+Math.random()*22;p.vx=dx/m*power+(Math.random()-.5)*13;p.vy=dy/m*power+(Math.random()-.5)*13}
+}
+canvas.addEventListener('click',e=>burst(modelPosition(e)));
+canvas.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();burst({x:500,y:245})}});
+function startAnimation(){cancelAnimationFrame(raf);if(!reduced)raf=requestAnimationFrame(loop);else render(performance.now(),true)}
+function motionChange(e){reduced=e.matches;startAnimation()}
+motion.addEventListener?motion.addEventListener('change',motionChange):motion.addListener(motionChange);
+function drawFlow(t){
+ ctx.save();ctx.lineWidth=.65;ctx.strokeStyle='rgba(62,65,54,.13)';
+ // Blade-thin engraved currents behind the whale. They taper at both ends.
+ for(let i=0;i<9;i++){
+  let y=208+i*10,shift=Math.sin(t*.6+i*.7)*4;ctx.beginPath();ctx.moveTo(-8+3*i,y+12);
+  ctx.bezierCurveTo(47,y-32+shift,73,y+22-shift,131,y+Math.sin(i*1.2)*10);
+  ctx.bezierCurveTo(162,y+12,194,y-9,220,y+4);ctx.stroke()
+ }
+ // Almost imperceptible rings around the nose of the whale.
+ for(let i=0;i<3;i++){ctx.globalAlpha=.28;ctx.beginPath();ctx.ellipse(887,246,48+28*i,70+24*i,-.08,-.92,.93);ctx.stroke()}
+ ctx.restore()
+}
+function drawPoint(p,x,y,t){
+ let a=p.shade;
+ let softBreath=.9+.1*Math.sin(t*.62+p.phase);
+ a*=softBreath;
+ if(p.stream)a*=.92+.08*Math.sin(t+p.phase);
+ ctx.globalAlpha=a;
+ if(p.glyph){
+  let sprite=sprites.get(p.glyph);if(sprite){let sy=sprite[1]+(p.red?Math.ceil(atlasChars.length/12)*spriteSize:0);
+   const size=p.size*1.55;
+   ctx.drawImage(atlas,sprite[0],sy,spriteSize,spriteSize,x-size*.5,y-size*.5,size,size);return}
+ }
+ ctx.fillStyle=p.red?RED:INK;
+ if(p.size<1.2){ctx.fillRect(x,y,.65,p.size+.1)}
+ else{ctx.beginPath();ctx.ellipse(x,y,p.size*.50,p.size*.27,p.phase,0,Math.PI*2);ctx.fill()}
+}
+function render(now,staticFrame=false){
+ if(!cssW||!cssH)return;
+ const dt=Math.min(2.2,Math.max(.45,(now-last)/16.667));last=now;
+ const time=(now-begin)/1000;
+ const t=staticFrame?1.7:time;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
+ drawFlow(t);
+ const unformed=!staticFrame&&now<burstUntil;
+ const intro=!staticFrame&&time<2.4;
+ const px=pointer.x,py=pointer.y,pActive=!staticFrame&&pointer.active&&now-pointer.last<1700;
+ const pointerStrength=pActive?Math.max(0,1-(now-pointer.last)/1700):0;
+ // A subtle dorsal undulation, breathing and asymmetrical tail deflection.
+ for(let i=0;i<all.length;i++){
+  const p=all[i],u=p.hx/W;
+  let wave=Math.sin(t*1.08+u*5.1),tail=Math.pow(Math.max(0,1-p.hx/545),2.2);
+  let tx=p.hx+Math.sin(t*.49)*7+Math.sin(u*5.7+t*.8)*2+tail*Math.sin(t*1.6+p.hy*.012)*15;
+  let ty=p.hy+Math.sin(t*.57)*7+wave*(2+tail*15)+Math.sin(p.phase+t*.8)*.75;
+  if(p.stream){tx+=Math.sin(t*.55+u*7+p.phase)*12;ty+=Math.cos(t*.8+u*6+p.phase)*9}
+  if(staticFrame){p.x=tx;p.y=ty;p.vx=p.vy=0;drawPoint(p,tx,ty,t);continue}
+  let k=unformed?.0009:p.stream?.009:.019,damping=unformed?.986:.83;
+  if(intro&&time<p.delay*.8+0.25){k=.004;damping=.9}
+  p.vx+=(tx-p.x)*k*dt;p.vy+=(ty-p.y)*k*dt;
+  if(pActive){
+   const dx=p.x-px,dy=p.y-py,d2=dx*dx+dy*dy;
+   if(d2<122*122){
+    let d=Math.sqrt(d2)||.1;
+    let force=Math.pow((122-d)/122,2)*2.65*pointerStrength*(p.stream?.7:1)*dt;
+    p.vx+=dx/d*force+pointer.vx*.035*force;p.vy+=dy/d*force+pointer.vy*.035*force;
+   }
+  }
+  if(unformed&&!p.stream){
+   const factor=(burstUntil-now)/1250;
+   p.vx+=(p.seed-.5)*.11*factor*dt;p.vy+=Math.sin(p.phase+t*.8)*.10*factor*dt;
+   if(p.x<-120||p.x>1120)p.vx*=.83;if(p.y<-120||p.y>650)p.vy*=.83;
+  }
+  const drag=Math.pow(damping,dt);
+  p.vx*=drag;p.vy*=drag;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  drawPoint(p,p.x,p.y,t);
+ }
+ ctx.globalAlpha=1;
+ // Hand-engraved eye, jaw, and faint throat pleats emerge once the words settle.
+ if(staticFrame||(!unformed&&time>2.1)){
+  let a=staticFrame?1:Math.min(1,(time-2.1)/1.4);ctx.save();ctx.globalAlpha=a*.66;
+  ctx.translate(Math.sin(t*.49)*7,Math.sin(t*.57)*7);
+  ctx.strokeStyle='rgba(42,43,35,.7)';ctx.lineWidth=.72;ctx.beginPath();ctx.moveTo(743,258);ctx.quadraticCurveTo(827,272,885,254);ctx.stroke();
+  ctx.fillStyle=INK;ctx.beginPath();ctx.ellipse(843,231,2.6,1.7,-.1,0,6.29);ctx.fill();
+  ctx.lineWidth=.45;ctx.globalAlpha=a*.29;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(771+i*6,280+i*.9);ctx.bezierCurveTo(736,306+i*2.3,691,313+i*1.9,660,310+i*2.3);ctx.stroke()}
+  ctx.restore()
+ }
+}
+function loop(t){if(t-frameTime>=1000/32){frameTime=t;render(t)}raf=requestAnimationFrame(loop)}
+new ResizeObserver(resize).observe(canvas);resize();startAnimation();
+</script>
+</body>
+</html>
