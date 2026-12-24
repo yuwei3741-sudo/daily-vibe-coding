@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="一卷纸带从卷轴中抽离，在冬夜中盘旋成树。可交互的节日动态视觉装置。">
+<title>Ribbon No. 25 — 一卷纸带的冬夜</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#122125;font-family:Georgia,"Times New Roman","Songti SC","SimSun",serif;color:#e1d6bd}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#122125}
+main{height:100%;height:100dvh;position:relative;isolation:isolate}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer;outline:0}
+canvas:focus-visible{outline:1px dashed #d0b881;outline-offset:-12px}
+.label{position:absolute;left:clamp(20px,4vw,70px);top:clamp(20px,5vh,64px);pointer-events:none;text-shadow:0 1px 12px #0a141a}
+.label small{display:block;font:500 11px/1.4 ui-sans-serif,Arial,sans-serif;letter-spacing:.27em;color:#c0a876;text-transform:uppercase}
+h1{margin:11px 0 0;font-weight:400;font-size:clamp(27px,3vw,44px);line-height:.95;letter-spacing:-.06em;font-style:italic}
+.label p{font-size:12px;letter-spacing:.22em;margin:10px 0 0;color:#bdb7a5;font-weight:400}
+.interaction{position:absolute;right:clamp(20px,4vw,70px);bottom:clamp(19px,4vh,48px);font:400 11px/1.5 ui-sans-serif,"PingFang SC",Arial,sans-serif;letter-spacing:.12em;color:#c3bda7;text-align:right;pointer-events:none}
+.interaction span{display:block;font-size:9px;letter-spacing:.19em;color:#8c9b91;margin-top:5px}
+.signature{position:absolute;left:clamp(20px,4vw,70px);bottom:clamp(19px,4vh,48px);font:400 10px/1.4 ui-sans-serif,Arial,sans-serif;letter-spacing:.18em;color:#87978d;pointer-events:none}
+@media(max-width:580px){.label{top:24px}.label h1{font-size:34px}.label p{font-size:11px}.signature{font-size:8px;letter-spacing:.08em;max-width:125px}.interaction{font-size:10px;letter-spacing:.04em}.interaction span{font-size:8px;letter-spacing:.08em}}
+@media(prefers-reduced-motion:reduce){.interaction span{display:none}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="stage" tabindex="0" role="img" aria-label="一卷金边红纸带展开并盘绕成立体圣诞树，移动指针轻轻吹动纸带，点击或按空格卷回和展开。"></canvas>
+<header class="label"><small>Winter objects</small><h1>Ribbon No. 25</h1><p>一卷纸带的冬夜</p></header>
+<div class="signature">12.25 &nbsp;·&nbsp; A WINTER STUDY</div>
+<div class="interaction">点击展开 / 回卷 · 移动可起风<span>CLICK TO UNROLL / REWIND &nbsp; / &nbsp; MOVE TO BREATHE</span></div>
+</main>
+<script>
+"use strict";
+const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d",{alpha:false});
+const motion=matchMedia("(prefers-reduced-motion: reduce)");
+let W=0,H=0,DPR=1,scale=1,verticalScale=1,cx=0,cy=0,yaw=-.07,pitch=.245,px=0,py=0,wind=0,progress=motion.matches?1:0,goal=1,last=0,frameId=0,t0=0;
+const FLOOR=-240,SPOOL={x:-306,z:108,r:70,top:-152,base:-235};
+const V=(x,y,z)=>({x,y,z}),add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z),sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z),mul=(a,s)=>V(a.x*s,a.y*s,a.z*s),dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x),norm=a=>mul(a,1/(Math.hypot(a.x,a.y,a.z)||1)),lerp=(a,b,t)=>a+(b-a)*t,mix=(a,b,t)=>V(lerp(a.x,b.x,t),lerp(a.y,b.y,t),lerp(a.z,b.z,t)),clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const TAU=Math.PI*2,light=norm(V(-.56,.76,.44));
+function random(seed){let x=seed>>>0||1;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
+const grainCanvas=document.createElement("canvas");grainCanvas.width=grainCanvas.height=196;
+const g=grainCanvas.getContext("2d"),rand=random(25012);
+g.clearRect(0,0,196,196);
+for(let i=0;i<19500;i++){const v=rand();g.fillStyle=v>.5?"rgba(215,201,170,"+(rand()*.08)+")":"rgba(2,14,18,"+(rand()*.16)+")";g.fillRect(rand()*196,rand()*196,rand()<.92?1:2,1)}
+for(let i=0;i<300;i++){g.strokeStyle="rgba(203,192,153,.026)";g.beginPath();let x=rand()*196,y=rand()*196;g.moveTo(x,y);g.lineTo(x+rand()*5-2,y+rand()*3);g.stroke()}
+let grainPattern=null;
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight;DPR=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
+ const portrait=W/H<.86;
+ scale=Math.min(W/(portrait?730:920),H/(portrait?850:760))*1.04;verticalScale=portrait?1.34:1;
+ cx=W*.5+(portrait?0:W*.018);cy=H*(portrait?.54:.51);
+ grainPattern=ctx.createPattern(grainCanvas,"repeat");
+}
+function rotate(p){const c=Math.cos(yaw),s=Math.sin(yaw);const x=p.x*c+p.z*s,z=p.z*c-p.x*s;const cp=Math.cos(pitch),sp=Math.sin(pitch);return V(x,p.y*cp-z*sp,p.y*sp+z*cp)}
+function project(p){const q=rotate(p),f=1350/(1350-q.z);return {x:cx+q.x*scale*f,y:cy-q.y*scale*f*verticalScale,z:q.z,k:scale*f}}
+function path(points){if(!points.length)return;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath()}
+function strokePath(points){if(!points.length)return;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.stroke()}
+function cubic(a,b,c,d,t){let q=1-t;return add(add(mul(a,q*q*q),mul(b,3*q*q*t)),add(mul(c,3*q*t*t),mul(d,t*t*t)))}
+const FEED=.18,TREE_X=66,TREE_HEIGHT=530,START_Y=-202;
+function helix(u,time){
+ const ang=Math.PI*1.04+u*TAU*4.38, r=219*Math.pow(Math.max(0,1-u),.82)+5;
+ const w=(1-u)*Math.sin(ang*1.35+time*.58);
+ const flutter=motion.matches?0:(Math.sin(time*1.03+ang*.56)*2.9+wind*Math.sin(ang+time*1.4)*6)*(1-u*.35);
+ let x=TREE_X+(r+flutter)*Math.cos(ang),y=START_Y+TREE_HEIGHT*u+Math.sin(ang*2+.6)*(4.4*(1-u))+w*3.8,z=(r+flutter)*Math.sin(ang);
+ // A progressively tighter natural curl at the free end.
+ if(u>.91){let tip=smooth((u-.91)/.09);x+=tip*18*Math.sin(tip*TAU*.7);y+=tip*8;z+=tip*13*Math.sin(tip*TAU*.8)}
+ x+=wind*(u*u)*8*Math.sin(time*1.25-u*2.4);
+ return V(x,y,z)
+}
+function center(t,time,head){
+ let p;
+ if(t<FEED){const u=t/FEED;const a=V(SPOOL.x+SPOOL.r*(1-.18*head)-2,-174,SPOOL.z+16),b=V(-172,-177,190),c=V(-300,-217,-8),d=helix(0,time);p=cubic(a,b,c,d,u)}
+ else p=helix((t-FEED)/(1-FEED),time);
+ if(!motion.matches && head>.02 && head<.997){const dist=head-t,window=.055;if(dist>=0&&dist<window){let k=smooth(1-dist/window);p=add(p,V(Math.sin((1-dist/window)*2)*12*k,10*k*Math.sin(k*Math.PI*.9),8*k*Math.cos(k*Math.PI*1.3)))}}
+ return p
+}
+function ribbonFrame(t,time,head){
+ const a=center(clamp(t-.001,0,1),time,head),b=center(clamp(t+.001,0,1),time,head),p=center(t,time,head);
+ const tangent=norm(sub(b,a)),up=V(0,1,0);let lateral=norm(sub(up,mul(tangent,dot(up,tangent))));
+ if(Math.hypot(lateral.x,lateral.y,lateral.z)<.3)lateral=V(1,0,0);
+ const side=norm(cross(tangent,lateral)),u=clamp((t-FEED)/(1-FEED),0,1);
+ let twist=(t<FEED?(.74*(1-smooth(t/FEED))+.1*Math.sin(t*21)):Math.sin(u*TAU*3.1+.25)*.29+Math.sin(u*TAU*7)*.08);
+ if(u>.86)twist+=smooth((u-.86)/.14)*1.7;
+ if(!motion.matches)twist+=wind*.08*Math.sin(time*1.8+u*12);
+ const dir=norm(add(mul(lateral,Math.cos(twist)),mul(side,Math.sin(twist))));
+ let width=t<FEED?53:lerp(66,27,Math.pow(u,1.4));
+ if(u>.985)width*=lerp(1,.20,smooth((u-.985)/.015));
+ const half=width*.5;
+ return {p,L:add(p,mul(dir,half)),R:sub(p,mul(dir,half)),normal:norm(cross(dir,tangent)),tangent}
+}
+function ribbonMesh(time,head){
+ const n=320,l=Math.max(1,Math.ceil(n*head)),frames=[];
+ for(let i=0;i<=l;i++)frames.push(ribbonFrame(head*i/l,time,head));
+ let faces=[];
+ for(let i=0;i<l;i++){
+  const a=frames[i],b=frames[i+1],normal=norm(add(a.normal,b.normal)),p=mix(a.p,b.p,.5);
+  // The winding curvature has a red surface and cream-gold reverse.
+  const view=norm(V(-Math.sin(yaw),Math.sin(pitch),Math.cos(yaw))),front=dot(normal,view)>0,N=front?normal:mul(normal,-1);
+  const nproj=rotate(N),lighting=clamp(.48+.52*dot(N,light),.12,1);
+  const spec= Math.pow(Math.max(0,dot(N,norm(add(light,view)))),18);
+  const P=[project(a.L),project(b.L),project(b.R),project(a.R)];
+  faces.push({P,N,front,lighting,spec,d:rotate(p).z,i,mid:p,tangent:a.tangent,a,b})
+ }
+ faces.sort((a,b)=>a.d-b.d);return {faces,frames}
+}
+function ink(base,l,spec,offset=0){const factor=.43+.71*l, glow=spec*.26;
+ return "rgb("+base.map((c,j)=>Math.round(clamp(c*factor+(j===0?241:j===1?215:168)*glow+offset,0,255))).join(",")+")"
+}
+function interpolatePoint(a,b,q){return{x:lerp(a.x,b.x,q),y:lerp(a.y,b.y,q)}}
+function drawFace(f){
+ const {P,lighting:l,spec,front,i}=f;
+ let base=front?[192,44,38]:[218,190,132];
+ // At a grazing angle, warm foil subtly glows; gradient across the curved strip.
+ const edgeA=interpolatePoint(P[0],P[1],.5),edgeB=interpolatePoint(P[3],P[2],.5);
+ let grad=ctx.createLinearGradient(edgeA.x,edgeA.y,edgeB.x,edgeB.y);
+ grad.addColorStop(0,ink(base,l*.90,spec,-5));grad.addColorStop(.11,ink(base,l,spec,6));grad.addColorStop(.48,ink(base,l,spec,3));grad.addColorStop(.82,ink(base,l*.92,spec,-5));grad.addColorStop(1,ink(base,l*.67,spec,-9));
+ path(P);ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=ink(base,l,spec,-2);ctx.lineWidth=.52;ctx.stroke();
+ // Faint paper/satin fiber marks, frozen in surface coordinates (not screen noise).
+ const r=random(i*523+82);
+ ctx.lineWidth=Math.max(.3,scale*.48);
+ for(let k=0;k<3;k++){
+  let s=r(),t=r(),length=.12+r()*.32,aa=interpolatePoint(P[0],P[3],s),bb=interpolatePoint(P[1],P[2],s);
+  let a=interpolatePoint(aa,bb,t),b=interpolatePoint(aa,bb,clamp(t+length,0,1));
+  ctx.strokeStyle=k%2===0?"rgba(255,235,190,.11)":"rgba(32,10,8,.11)";
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()
+ }
+ // Thin gilded selvedge, slightly brighter where it catches the light.
+ ctx.strokeStyle=ink([229,190,104],l,spec,18);ctx.lineWidth=Math.max(.52,scale*.9);ctx.beginPath();ctx.moveTo(P[0].x,P[0].y);ctx.lineTo(P[1].x,P[1].y);ctx.moveTo(P[3].x,P[3].y);ctx.lineTo(P[2].x,P[2].y);ctx.stroke()
+}
+function disk(x,y,z,r,col,edge=null){let pts=[];for(let i=0;i<=64;i++){let a=TAU*i/64;pts.push(project(V(x+r*Math.cos(a),y,z+r*Math.sin(a))))}path(pts);ctx.fillStyle=col;ctx.fill();if(edge){ctx.strokeStyle=edge;ctx.lineWidth=1;ctx.stroke()}return pts}
+function cylinder(x,y1,y2,z,r,base,segments=56){
+ let quads=[];
+ for(let i=0;i<segments;i++){const a=i*TAU/segments,b=(i+1)*TAU/segments,m=(a+b)/2,N=V(Math.cos(m),0,Math.sin(m)),p=V(x+r*Math.cos(m),(y1+y2)/2,z+r*Math.sin(m)),l=clamp(.57+.45*dot(N,light),.12,1),spec=Math.pow(Math.max(0,dot(N,norm(add(light,V(0,.1,1))))),12);
+  const pts=[project(V(x+r*Math.cos(a),y1,z+r*Math.sin(a))),project(V(x+r*Math.cos(b),y1,z+r*Math.sin(b))),project(V(x+r*Math.cos(b),y2,z+r*Math.sin(b))),project(V(x+r*Math.cos(a),y2,z+r*Math.sin(a)))];
+  quads.push({pts,d:rotate(p).z,c:ink(base,l,spec,0)})
+ }
+ quads.sort((a,b)=>a.d-b.d);
+ for(const q of quads){path(q.pts);ctx.fillStyle=q.c;ctx.fill();ctx.strokeStyle=q.c;ctx.lineWidth=.5;ctx.stroke()}
+}
+function groundShadow(frames,head){
+ const t=project(V(TREE_X,FLOOR-1,0)),w=scale*280,h=scale*78;
+ ctx.save();ctx.globalAlpha=smooth(head);ctx.translate(t.x,t.y+4*scale);ctx.scale(1,h/w);
+ let gr=ctx.createRadialGradient(0,0,4,0,0,w);gr.addColorStop(0,"rgba(3,11,13,.46)");gr.addColorStop(.55,"rgba(3,13,15,.24)");gr.addColorStop(1,"rgba(3,13,15,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,w,0,TAU);ctx.fill();ctx.restore();
+ const p=project(V(SPOOL.x+18,FLOOR,SPOOL.z+18));ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.31);let gs=ctx.createRadialGradient(0,0,1,0,0,110*scale);gs.addColorStop(0,"rgba(1,8,11,.78)");gs.addColorStop(.58,"rgba(1,8,11,.32)");gs.addColorStop(1,"rgba(1,8,11,0)");ctx.fillStyle=gs;ctx.beginPath();ctx.arc(0,0,110*scale,0,TAU);ctx.fill();ctx.restore();
+ if(frames.length<3)return;
+ const pts=frames.map(f=>{let h=f.p.y-FLOOR;return project(V(f.p.x+h*.23,FLOOR,f.p.z-h*.11))});
+ ctx.save();ctx.filter="blur("+Math.max(2,7*scale)+"px)";ctx.globalAlpha=.35;ctx.strokeStyle="#051015";ctx.lineWidth=Math.max(6,32*scale);ctx.lineCap="round";strokePath(pts);ctx.restore()
+}
+function spool(head){
+ const {x,z,r,base,top}=SPOOL;
+ // Faded cream board flanges, stacked red winding with thin paper lamination.
+ cylinder(x,base-3,base+7,z,r+10,[188,168,123]);disk(x,base+7,z,r+10,"#c7b489","#e1cf9d");
+ const rollR=r*(1-.18*head), rollLow=base+8, rollHigh=top-7;
+ cylinder(x,rollLow,rollHigh,z,rollR,[166,38,33]);
+ for(let i=1;i<14;i++){const y=lerp(rollLow,rollHigh,i/14),pts=[];for(let k=0;k<=32;k++){let a=k*Math.PI/32-yaw;pts.push(project(V(x+(rollR+.18)*Math.cos(a),y,z+(rollR+.18)*Math.sin(a))))}ctx.strokeStyle=i%3===0?"rgba(255,176,120,.18)":"rgba(60,13,12,.27)";ctx.lineWidth=Math.max(.6,scale*.65);strokePath(pts)}
+ cylinder(x,top-7,top,z,r+10,[182,159,113]);
+ const c=project(V(x,top,z)),rad=(r+10)*c.k;
+ let gr=ctx.createLinearGradient(c.x-rad,c.y-rad*.32,c.x+rad,c.y+rad*.32);gr.addColorStop(0,"#f7e2b0");gr.addColorStop(.44,"#cdbc89");gr.addColorStop(1,"#a38c56");
+ disk(x,top,z,r+10,gr,"#dec99b");
+ for(let j=0;j<6;j++){let rr=r+1-j*5;let pts=[];for(let i=0;i<=80;i++){let a=i*TAU/80;pts.push(project(V(x+rr*Math.cos(a),top+.07,z+rr*Math.sin(a))))}ctx.strokeStyle=j%2?"rgba(105,81,42,.30)":"rgba(255,242,196,.27)";ctx.lineWidth=.7;strokePath(pts)}
+ disk(x,top+.15,z,31,"#af995e","#745b37");disk(x,top+.23,z,24,"#493a28","#f1d095");disk(x,top-.7,z,19,"#19262a");
+ // The paper disc is subtly embossed rather than an icon.
+ ctx.save();ctx.translate(c.x,c.y);ctx.scale(1,.40);ctx.rotate(-.11);ctx.textAlign="center";ctx.font=Math.max(7,10*scale)+"px Georgia, serif";ctx.fillStyle="#75603b";ctx.fillText("WINTER",0,-rad*.63);ctx.font=Math.max(5,8*scale)+"px Georgia, serif";ctx.fillText("NO. 25",0,rad*.73);ctx.restore();
+}
+function background(){
+ const gr=ctx.createRadialGradient(W*.48,H*.47,0,W*.47,H*.53,Math.max(W,H)*.77);gr.addColorStop(0,"#365051");gr.addColorStop(.37,"#263b3e");gr.addColorStop(.74,"#15272c");gr.addColorStop(1,"#0b181f");ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+ // Subtle studio falloff, off-center winter light skimming paper stock.
+ const gl=ctx.createLinearGradient(0,0,W,H);gl.addColorStop(0,"rgba(147,152,111,.12)");gl.addColorStop(.39,"rgba(121,139,113,0)");gl.addColorStop(1,"rgba(0,8,13,.25)");ctx.fillStyle=gl;ctx.fillRect(0,0,W,H);
+ if(grainPattern){ctx.fillStyle=grainPattern;ctx.fillRect(0,0,W,H)}
+}
+function render(now){
+ if(!t0)t0=now;const time=(now-t0)/1000,dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+ const factor=motion.matches?1:1-Math.exp(-dt*3.4);
+ yaw=lerp(yaw,-.07+px*.15,factor);pitch=lerp(pitch,.245+py*.048,factor);wind=lerp(wind,px*.95,factor);
+ if(motion.matches)progress=goal;else if(goal>progress)progress=Math.min(goal,progress+dt*(.16+.09*Math.sin(progress*Math.PI)));else if(goal<progress)progress=Math.max(goal,progress-dt*(.23+.14*Math.sin(progress*Math.PI)));
+ background();
+ // Smoothly unfurl, with no detached surfaces. Print shadows follow each ribbon sample.
+ let eased=progress<.14?progress*.78:progress>.83?lerp(.80,1,smooth((progress-.83)/.17)):lerp(.1092,.80,(progress-.14)/.69);
+ const head=clamp(eased,0,1);const mesh=head>.003?ribbonMesh(time,head):{faces:[],frames:[]};
+ groundShadow(mesh.frames,head);spool(head);
+ mesh.faces.forEach(drawFace);
+ // A small exposed cut edge on the free end reinforces the physical strip.
+ if(mesh.frames.length){const f=mesh.frames.at(-1),L=project(f.L),R=project(f.R);ctx.lineWidth=Math.max(.7,scale*1.25);ctx.strokeStyle="rgba(255,210,121,.83)";ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(R.x,R.y);ctx.stroke()}
+ if(!motion.matches||Math.abs(goal-progress)>.0001)frameId=requestAnimationFrame(render);else frameId=0;
+}
+function wake(){if(!frameId)frameId=requestAnimationFrame(render)}
+function position(e){if(motion.matches)return;const r=canvas.getBoundingClientRect();px=clamp((e.clientX-r.left)/r.width*2-1,-1,1);py=clamp((e.clientY-r.top)/r.height*2-1,-1,1);wake()}
+canvas.addEventListener("pointermove",position);canvas.addEventListener("pointerleave",()=>{px=0;py=0});canvas.addEventListener("click",()=>{goal=goal===1?0:1;wake()});
+canvas.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();goal=goal===1?0:1;wake()}});
+window.addEventListener("resize",()=>{resize();wake()},{passive:true});
+motion.addEventListener("change",()=>{if(motion.matches){px=py=wind=0;progress=goal}wake()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(frameId)cancelAnimationFrame(frameId);frameId=0}else{last=0;wake()}});
+resize();wake();
+</script>
+</body>
+</html>
