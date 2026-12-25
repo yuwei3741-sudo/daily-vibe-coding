@@ -55,7 +55,7 @@ npm install
 npm start
 ```
 
-浏览器打开 **http://localhost:8000**。首次安装会安装指定版本的 Three.js 并复制所需模块；之后可离线运行，无需注册或 API 密钥。采用 HTTP 本地服务器，而不是直接双击打开 HTML，避免 ES module 的文件协议限制。
+浏览器打开 `http://localhost:8000`。首次安装会安装指定版本的 Three.js 并复制所需模块；之后可离线运行，无需注册或 API 密钥。采用 HTTP 本地服务器，而不是直接双击打开 HTML，避免 ES module 的文件协议限制。
 
 ## 05 / 技术实现
 
