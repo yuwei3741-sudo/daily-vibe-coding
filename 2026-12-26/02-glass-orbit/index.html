@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="玻璃轨道 — An interactive optical sculpture.">
+<title>玻璃轨道 · GLASS ORBIT</title>
+<style>
+:root{color-scheme:dark;--bg:#10151e}
+*{box-sizing:border-box}
+html,body{height:100%;width:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#0b111a;font-family:system-ui,sans-serif}
+main{position:relative;width:100%;height:100%;min-height:240px;overflow:hidden;isolation:isolate;touch-action:none;cursor:grab}
+main:active{cursor:grabbing}
+#environment{position:absolute;inset:0;background:radial-gradient(ellipse at 51% 35%,#354653 0%,#24323f 28%,#18242f 52%,#0a111b 87%);pointer-events:none}
+#environment:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 76% -15%,#c9effe1a,transparent 60%),radial-gradient(ellipse at 10% 62%,#426c9140,transparent 42%),linear-gradient(90deg,#090b12a0,transparent 20%,transparent 78%,#080b1290)}
+#environment:after{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.93' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.27' filter='url(%23g)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");mix-blend-mode:soft-light;opacity:.21}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#floor{z-index:1}
+#scene{z-index:2;filter:drop-shadow(0px 5px 12px #03081026)}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 50%,#05091270 100%);z-index:3}
+#switch{position:absolute;z-index:4;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:47px;height:47px;border:1px solid #e1f5ff42;border-radius:50%;background:#18242ca8;display:grid;place-items:center;cursor:pointer;color:#d4e4ea;box-shadow:inset 0 0 17px #85b0c21e,0 5px 18px #0005;transition:background .25s,border-color .25s,box-shadow .25s}
+#switch:hover{background:#344754c9;border-color:#c7eafa9c;box-shadow:0 0 20px #a3d6ff20}
+#switch:focus-visible{outline:2px solid #c6eaff;outline-offset:5px}
+#switch svg{width:27px;height:27px;transition:transform .8s cubic-bezier(.2,.75,.2,1);overflow:visible}
+#switch[aria-pressed="true"] svg{transform:rotate(90deg)}
+#hint{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+@media(prefers-reduced-motion:reduce){#switch,#switch svg{transition:none}}
+@media(max-width:480px){#switch{bottom:max(24px,env(safe-area-inset-bottom));width:44px;height:44px}}
+</style>
+</head>
+<body>
+<main id="art" aria-label="玻璃轨道，交互式光学雕塑">
+  <div id="environment" aria-hidden="true"></div>
+  <canvas id="floor" aria-hidden="true"></canvas>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <button id="switch" aria-label="切换玻璃环的排列" aria-pressed="false" aria-describedby="hint"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><ellipse cx="20" cy="20" rx="14" ry="6.5" stroke="currentColor" stroke-width="1.5" transform="rotate(-38 20 20)"/><ellipse cx="20" cy="20" rx="14" ry="6.5" stroke="currentColor" stroke-width="1.5" transform="rotate(38 20 20)"/><circle cx="20" cy="20" r="2.4" fill="currentColor"/></svg></button>
+  <span id="hint">移动指针或拖动改变观看角度，触碰雕塑、点击按钮或按空格切换轨道。</span>
+</main>
+<script>
+(()=>{
+'use strict';
+const TAU=Math.PI*2,PI=Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>x*x*(3-2*x);
+const art=document.getElementById('art'),scene=document.getElementById('scene'),floor=document.getElementById('floor'),btn=document.getElementById('switch');
+let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W=0,H=0,D=1,scale=1,cx=0,cy=0,clock=0,targetYaw=.21,targetPitch=-.18,yaw=.21,pitch=-.18,morph=0,targetMorph=0,dirty=true,pressed=false,downX=0,downY=0,px=0,py=0;
+const rings=[
+ {r:1.62,a:.082,b:.151,c:[.47,.78,.87],u:[.30,.40,-.20],v:[.12,1.14,-.38]},
+ {r:1.46,a:.079,b:.142,c:[.64,.68,.92],u:[1.14,.45,.88],v:[.55,.90,-.12]},
+ {r:1.28,a:.082,b:.139,c:[.52,.88,.88],u:[.47,1.39,-.63],v:[.95,.39,.12]},
+ {r:1.10,a:.075,b:.129,c:[.90,.65,.78],u:[1.79,.23,.35],v:[1.33,-.19,.28]},
+ {r:.87,a:.073,b:.113,c:[.76,.86,.98],u:[.82,1.05,1.95],v:[1.51,-.65,.42]}
+];
+const rx=(x,y,z,t)=>[x,y*Math.cos(t)-z*Math.sin(t),y*Math.sin(t)+z*Math.cos(t)];
+const ry=(x,y,z,t)=>[x*Math.cos(t)+z*Math.sin(t),y,-x*Math.sin(t)+z*Math.cos(t)];
+const rz=(x,y,z,t)=>[x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t),z];
+function rot(a,b,c){let m=[];for(let v of [[1,0,0],[0,1,0],[0,0,1]])m.push(...rz(...ry(...rx(...v,a),b),c));return m}
+function transform(m,x,y,z){return[m[0]*x+m[3]*y+m[6]*z,m[1]*x+m[4]*y+m[7]*z,m[2]*x+m[5]*y+m[8]*z]}
+function multiply(a,b){return [...transform(a,b[0],b[1],b[2]),...transform(a,b[3],b[4],b[5]),...transform(a,b[6],b[7],b[8])]}
+function normalized(v){let k=Math.hypot(...v)||1;return v.map(x=>x/k)}
+function state(){
+ const world=rot(pitch,yaw+(reduced?0:clock*.063),-.12+Math.sin(clock*.38)*.055*(reduced?0:1));
+ const m=smooth(morph);
+ return rings.map((r,i)=>{
+ const t=.75+Math.sin(clock*.43+i*.8)*.25;
+ const a=mix(r.u[0],r.v[0],m)+(reduced?0:.07*Math.sin(clock*.63+i*1.6));
+ const b=mix(r.u[1],r.v[1],m)+(reduced?0:.085*Math.cos(clock*.41+i));
+ const c=mix(r.u[2],r.v[2],m)+(reduced?0:.04*Math.sin(clock*.59+i*2));
+ const gap=m*(i-2)*.125;
+ let pos=transform(world,gap*.7,gap*.40,gap*.18);
+ return {ring:r,m: multiply(world,rot(a,b,c)),pos,t};
+ });
+}
+function resize(){
+ W=art.clientWidth;H=art.clientHeight;
+ D=Math.min(devicePixelRatio||1,1.75,Math.sqrt(2200000/(Math.max(1,W*H))));
+ [scene,floor].forEach(c=>{c.width=Math.round(W*D);c.height=Math.round(H*D)});
+ cx=W*.5;cy=H*.435;scale=Math.min(W*.222,H*.198);dirty=true;
+ if(gl)gl.viewport(0,0,scene.width,scene.height);
+}
+function toggle(){targetMorph=1-targetMorph;btn.setAttribute('aria-pressed',Boolean(targetMorph));dirty=true;if(reduced)morph=targetMorph}
+function pointer(e){if(e.pointerType==='touch'&&!pressed)return;let r=art.getBoundingClientRect();px=clamp((e.clientX-r.left-W/2)/(W/2),-1,1);py=clamp((e.clientY-r.top-H/2)/(H/2),-1,1);targetYaw=.21+px*.68;targetPitch=-.18+py*.38;dirty=true}
+art.addEventListener('pointermove',pointer);
+art.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pressed=true;downX=e.clientX;downY=e.clientY;art.setPointerCapture?.(e.pointerId);pointer(e)});
+art.addEventListener('pointerup',e=>{if(!pressed)return;pressed=false;if(Math.hypot(e.clientX-downX,e.clientY-downY)<12)toggle()});
+art.addEventListener('pointercancel',()=>pressed=false);
+art.addEventListener('pointerleave',()=>{if(!pressed){targetYaw=.21;targetPitch=-.18;dirty=true}});
+btn.addEventListener('click',e=>{e.stopPropagation();toggle()});
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&document.activeElement!==btn){e.preventDefault();toggle()}});
+matchMedia('(prefers-reduced-motion:reduce)').addEventListener?.('change',e=>{reduced=e.matches;dirty=true});
+window.addEventListener('resize',resize,{passive:true});
+
+const ctxFloor=floor.getContext('2d');
+function ellipse(ctx,x,y,rx,ry, fill){ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);ctx.beginPath();ctx.arc(0,0,1,0,TAU);ctx.fillStyle=fill;ctx.fill();ctx.restore()}
+function drawFloor(states){
+ const c=ctxFloor;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
+ let yy=Math.min(H*.795,cy+scale*1.84),s=scale;
+ // Soft chromatic shadows from suspended hoops, like the long optical exposure of a museum specimen.
+ c.save();c.translate(cx+8,yy);c.scale(1,.24);
+ let g=c.createRadialGradient(0,0,0,0,0,s*2.35);g.addColorStop(0,'#0a0f17a6');g.addColorStop(.56,'#070d164f');g.addColorStop(1,'#060c1600');c.fillStyle=g;c.fillRect(-3*s,-3*s,6*s,6*s);c.restore();
+ c.save();c.globalCompositeOperation='screen';c.translate(cx-4,yy-5);
+ states.forEach((st,j)=>{
+ let mat=st.m,r=st.ring.r,clr=st.ring.c;
+ c.beginPath();
+ for(let i=0;i<=144;i++){let a=i/144*TAU;let p=transform(mat,r*Math.cos(a),r*Math.sin(a),0);
+ let xx=(p[0]+p[2]*.34)*s*.66+(j-2)*s*.08,zz=(p[2]+p[1]*.28)*s*.17+(j-2)*s*.02;
+ if(i===0)c.moveTo(xx,zz);else c.lineTo(xx,zz)}
+ c.strokeStyle='rgba('+clr.map(x=>Math.round(x*178+44)).join(',')+',0.085)';c.lineWidth=s*.075;c.shadowColor='rgba('+clr.map(x=>Math.round(x*220+18)).join(',')+',0.36)';c.shadowBlur=s*.15;c.stroke();
+ c.lineWidth=Math.max(.75,s*.008);c.shadowBlur=s*.025;c.strokeStyle='rgba('+clr.map(x=>Math.round(x*205+40)).join(',')+',0.18)';c.stroke();
+ });
+ c.restore();
+ // A low diffuse blue highlight grounds the otherwise floating monochrome composition.
+ c.save();c.translate(cx,yy);c.scale(1,.15);let h=c.createRadialGradient(0,0,0,0,0,s*1.4);h.addColorStop(0,'#afdaec14');h.addColorStop(1,'#a6caff00');c.fillStyle=h;c.fillRect(-s*2,-s*2,s*4,s*4);c.restore();
+}
+// WebGL: an analytic light field in place of a photographic environment map.
+// Smooth transmission through the ring body is mixed with a dielectric Fresnel reflection.
+let gl=null,program=null,buffers=[],sphereBuffer=null,u={},fallback=null;
+try{gl=scene.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:false})}catch{}
+if(gl){
+ const VS=`#version 300 es
+ precision highp float;
+ in vec3 p;in vec3 n;
+ uniform mat3 orientation;uniform vec3 offset;uniform vec2 aspect;uniform float zoom;uniform float centerY;
+ out vec3 N;out vec3 P;
+ void main(){P=orientation*p+offset;N=normalize(orientation*n);
+ float f=5.6/(5.6-P.z);
+ gl_Position=vec4(P.x*zoom*aspect.x*f,(P.y*zoom*f+centerY)*aspect.y,-P.z*.16,1.);}
+ `;
+ const FS=`#version 300 es
+ precision highp float;
+ in vec3 N;in vec3 P;uniform vec3 tint;uniform float band;out vec4 col;
+ float softbox(vec3 r,vec3 d,float a,float k){return pow(max(dot(normalize(r),normalize(d)),0.),k)*a;}
+ vec3 field(vec3 r){
+ r=normalize(r);
+ vec3 c=mix(vec3(.033,.055,.090),vec3(.32,.39,.44),smoothstep(-.8,.9,r.y));
+ c+=vec3(.64,.91,1.0)*softbox(r,vec3(-.7,.8,.32),.86,21.);
+ c+=vec3(1.,.77,.59)*softbox(r,vec3(.8,.44,.78),.69,35.);
+ c+=vec3(.52,.67,1.)*softbox(r,vec3(.35,-.12,-.85),.66,14.);
+ float strip=exp(-pow((r.x+.37)/.083,2.))*smoothstep(-.1,.48,r.y);
+ c+=vec3(.91,.99,1.)*strip*.70;
+ return c;}
+ void main(){
+ vec3 normal=normalize(N),view=normalize(vec3(0.,0.,5.6)-P);
+ float nv=clamp(dot(normal,view),0.,1.);
+ vec3 reflection=reflect(-view,normal);
+ float fresnel=.08+.92*pow(1.-nv,3.25);
+ vec3 R=field(reflection);
+ vec3 T=field(refract(-view,normal,.69));
+ float crystal=.55+.45*nv;
+ vec3 film=.5+.5*cos(6.28318*(vec3(.00,.33,.67)+.12+nv*.68+band*.07+P.x*.038));
+ vec3 base=pow(T*.58+tint*.18,vec3(.91));
+ vec3 shade=mix(base,R+film*.21,fresnel*.87+.11);
+ shade+=tint*.08*crystal;
+ shade+=film*pow(1.-nv,2.)*.20;
+ float gloss=softbox(reflection,vec3(-.7,.82,.42),1.,108.);
+ shade+=vec3(.82,.95,1.)*gloss*.75;
+ shade*=.79+.21*smoothstep(-1.8,1.7,P.y);
+ shade=1.-exp(-shade*1.50);
+ col=vec4(shade,.95);
+ }`;
+ function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+ try {
+ program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VS));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+ for(let key of ['orientation','offset','aspect','zoom','centerY','tint','band'])u[key]=gl.getUniformLocation(program,key);
+ function mesh(points){const va=gl.createVertexArray();gl.bindVertexArray(va);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW);for(const [attr,offset] of [['p',0],['n',12]]){const l=gl.getAttribLocation(program,attr);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,offset)}gl.bindVertexArray(null);return{va,count:points.length/6}}
+ function torus(r,a,b){let arr=[];const U=160,V=24;
+ function v(i,j){let t=i/U*TAU,k=j/V*TAU,q=r+a*Math.cos(k),x=Math.cos(t),y=Math.sin(t),n=normalized([x*Math.cos(k)/a,y*Math.cos(k)/a,Math.sin(k)/b]);return[q*x,q*y,Math.sin(k)*b,...n]}
+ for(let i=0;i<U;i++)for(let j=0;j<V;j++){let A=v(i,j),B=v(i+1,j),C=v(i+1,j+1),E=v(i,j+1);arr.push(...A,...B,...C,...A,...C,...E)}return mesh(arr)}
+ function orb(){let arr=[];const U=72,V=36;
+ function v(i,j){let t=i/U*TAU,k=j/V*PI;let n=[Math.sin(k)*Math.cos(t),Math.cos(k),Math.sin(k)*Math.sin(t)];return[...n.map(x=>x*.275),...n]}
+ for(let i=0;i<U;i++)for(let j=0;j<V;j++){let A=v(i,j),B=v(i+1,j),C=v(i+1,j+1),E=v(i,j+1);arr.push(...A,...B,...C,...A,...C,...E)}return mesh(arr)}
+ buffers=rings.map(r=>torus(r.r,r.a,r.b));sphereBuffer=orb();
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
+ }catch(e){console.warn('Optical shader not supported',e);gl=null}
+}
+if(!gl){
+ // A separate canvas is necessary if a browser allocated WebGL but failed shader creation.
+ let c=scene;if(!scene.getContext('2d')){c=scene.cloneNode();scene.replaceWith(c);c.id='scene';}
+ fallback=c.getContext('2d',{alpha:true});window.__orbitFallbackCanvas=c;
+}
+function gpuRender(states){
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
+ 
+ // clip coordinates maintain physical proportions at all aspect ratios, no stretch
+ gl.uniform2f(u.aspect,H/W,1);gl.uniform1f(u.zoom,scale*2/H);gl.uniform1f(u.centerY,1-2*cy/H);
+ states.forEach((s,i)=>{gl.uniformMatrix3fv(u.orientation,false,s.m);gl.uniform3fv(u.offset,s.pos);gl.uniform3fv(u.tint,s.ring.c);gl.uniform1f(u.band,i);gl.bindVertexArray(buffers[i].va);gl.drawArrays(gl.TRIANGLES,0,buffers[i].count)});
+ gl.uniformMatrix3fv(u.orientation,false,rot(clock*.1,clock*.15,0));gl.uniform3f(u.offset,0,0,0);gl.uniform3f(u.tint,.66,.84,.97);gl.uniform1f(u.band,0.7);gl.bindVertexArray(sphereBuffer.va);gl.drawArrays(gl.TRIANGLES,0,sphereBuffer.count);
+}
+// Software quartz renderer: per-vertex optical lighting and a depth-buffered
+// triangle rasterizer. This preserves smooth curved specular surfaces without WebGL.
+const L=normalized([-.7,.9,.6]),K=normalized([.9,.5,.5]),Q=normalized([.3,-.15,-.8]);
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function proj(p){let f=5.6/(5.6-p[2]);return [cx+p[0]*scale*f,cy-p[1]*scale*f,p[2]]}
+function paint(n,c,p,i){
+ let view=normalized([-p[0],-p[1],5.6-p[2]]),nv=clamp(dot(n,view),0,1),
+ fres=.075+.91*Math.pow(1-nv,3),ref=[2*nv*n[0]-view[0],2*nv*n[1]-view[1],2*nv*n[2]-view[2]];
+ let l=Math.pow(Math.max(dot(ref,L),0),17),k=Math.pow(Math.max(dot(ref,K),0),32),q=Math.pow(Math.max(dot(ref,Q),0),11),
+ bar=Math.exp(-Math.pow((ref[0]+.35)/.075,2))*smooth(clamp((ref[1]+.10)/.75,0,1)),
+ rim=Math.pow(1-nv,2.1),gloss=Math.pow(Math.max(dot(ref,L),0),100);
+ let film=[0,.33,.67].map(x=>.5+.5*Math.cos(TAU*(x+.12+nv*.78+i*.075+p[0]*.05)));
+ return c.map((v,j)=>{
+   let base=(.025+.115*v+.048*(n[1]+1)*.5)*(1-fres);
+   let beam=(.02+.13*(ref[1]+1)*.5+l*[1.12,1.3,1.45][j]+k*[1.25,.87,.62][j]+q*[.48,.67,1.25][j]+bar*1.60)*(fres*.63+.44);
+   let irid=film[j]*(.012+rim*.26),light=(base+beam+irid+gloss*.5)*(.78+.22*smooth(clamp((p[1]+1.7)/3.4,0,1)));
+   return 255*clamp(1-Math.exp(-light*1.8),0,1)
+ });
+}
+function tubeMesh(r,a,b){let A=128,B=24,vertices=[],tri=[];
+ for(let i=0;i<A;i++){let t=i/A*TAU,c=Math.cos(t),s=Math.sin(t);for(let j=0;j<B;j++){let v=j/B*TAU,cv=Math.cos(v),sv=Math.sin(v),f=r+a*cv;vertices.push([f*c,f*s,b*sv,...normalized([c*cv/a,s*cv/a,sv/b])])}}
+ for(let i=0;i<A;i++)for(let j=0;j<B;j++){let p=i*B+j,q=((i+1)%A)*B+j,r=((i+1)%A)*B+(j+1)%B,s=i*B+(j+1)%B;tri.push(p,q,r,p,r,s)}
+ return{vertices,tri};
+}
+function sphereMesh(){let A=64,B=32,vertices=[],tri=[];
+ for(let i=0;i<A;i++)for(let j=0;j<=B;j++){let t=i/A*TAU,v=j/B*PI,n=[Math.sin(v)*Math.cos(t),Math.cos(v),Math.sin(v)*Math.sin(t)];vertices.push([...n.map(x=>x*.275),...n])}
+ for(let i=0;i<A;i++)for(let j=0;j<B;j++){let p=i*(B+1)+j,q=((i+1)%A)*(B+1)+j;tri.push(p,q,q+1,p,q+1,p+1)}
+ return{vertices,tri};
+}
+const meshes=rings.map(r=>tubeMesh(r.r,r.a,r.b)),orbMesh=sphereMesh();
+let raster,rCtx,img,zbuf,side=0,ratio=1,left=0,top=0;
+if(fallback){raster=document.createElement('canvas');rCtx=raster.getContext('2d',{alpha:true})}
+function triangle(a,b,c,rgba){
+ let minx=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),maxx=Math.min(side-1,Math.ceil(Math.max(a[0],b[0],c[0]))),miny=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),maxy=Math.min(side-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+ let aa=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+ if(Math.abs(aa)<1e-6||maxx<minx||maxy<miny)return;
+ let inv=1/aa,ax=(b[1]-c[1])*inv,ay=(c[0]-b[0])*inv,bx=(c[1]-a[1])*inv,by=(a[0]-c[0])*inv;
+ let qx=minx+.5-c[0],qy=miny+.5-c[1],w0=ax*qx+ay*qy,v0=bx*qx+by*qy;
+ for(let y=miny;y<=maxy;y++){let w=w0,v=v0,idx=y*side+minx;
+  for(let x=minx;x<=maxx;x++,idx++,w+=ax,v+=bx){let k=1-w-v;if(w>=-.001&&v>=-.001&&k>=-.001){
+    let z=w*a[2]+v*b[2]+k*c[2];if(z<zbuf[idx])continue;zbuf[idx]=z;
+    let q=idx*4;rgba[q]=w*a[3]+v*b[3]+k*c[3];rgba[q+1]=w*a[4]+v*b[4]+k*c[4];rgba[q+2]=w*a[5]+v*b[5]+k*c[5];rgba[q+3]=255;
+  }}w0+=ay;v0+=by}
+}
+function cpuRender(states){
+ let c=fallback,cv=c.canvas;
+ if(cv.width!==Math.round(W*D)||cv.height!==Math.round(H*D)){cv.width=Math.round(W*D);cv.height=Math.round(H*D)}
+ c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
+ const extent=scale*4.25;ratio=Math.min(D*1.15,1.25,840/Math.max(1,extent));let want=Math.max(2,Math.ceil(extent*ratio));left=cx-extent/2;top=cy-extent/2;
+ if(want!==side){side=want;raster.width=side;raster.height=side;img=rCtx.createImageData(side,side);zbuf=new Float32Array(side*side)}
+ let rgba=img.data;rgba.fill(0);zbuf.fill(-100);
+ function draw(mesh,mat,pos,tint,ri){
+  const verts=mesh.vertices.map(v=>{
+   let p=transform(mat,v[0],v[1],v[2]);p[0]+=pos[0];p[1]+=pos[1];p[2]+=pos[2];let n=transform(mat,v[3],v[4],v[5]),sc=proj(p),color=paint(n,tint,p,ri);
+   return [(sc[0]-left)*ratio,(sc[1]-top)*ratio,p[2],...color,dot(n,normalized([-p[0],-p[1],5.6-p[2]]))]
+  });
+  for(let i=0;i<mesh.tri.length;i+=3){let a=verts[mesh.tri[i]],b=verts[mesh.tri[i+1]],d=verts[mesh.tri[i+2]];if(a[6]+b[6]+d[6]<-.10)continue;triangle(a,b,d,rgba)}
+ }
+ states.forEach((st,i)=>draw(meshes[i],st.m,st.pos,st.ring.c,i));draw(orbMesh,rot(clock*.1,clock*.15,0),[0,0,0],[.65,.87,.99],.4);
+ rCtx.putImageData(img,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(raster,left,top,extent,extent);
+}
+function frame(t){
+ if(!last)last=t;let dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
+ const nextYaw=mix(yaw,targetYaw,1-Math.exp(-dt*6)),nextPitch=mix(pitch,targetPitch,1-Math.exp(-dt*6)),nextMorph=mix(morph,targetMorph,1-Math.exp(-dt*3.3));
+ let active=!reduced||dirty||Math.abs(nextYaw-yaw)>.0003||Math.abs(nextPitch-pitch)>.0003||Math.abs(nextMorph-morph)>.0003;
+ yaw=nextYaw;pitch=nextPitch;morph=nextMorph;
+ if(!reduced)clock+=dt;
+ // The software path caps draws to ~30fps on slower devices while maintaining time-based motion.
+ if(active&&(gl||dirty||t-lastDraw>31)){let st=state();drawFloor(st);if(gl)gpuRender(st);else cpuRender(st);dirty=false;lastDraw=t}
+ requestAnimationFrame(frame);
+}
+let last=0,lastDraw=0;
+resize();document.documentElement.dataset.renderer=gl?'webgl2':'software-quartz';
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
