@@ -1,0 +1,1 @@
+{"name":"instant-film-camera","private":true,"version":"4.0.0","type":"module","description":"A tactile 3D instant camera and memory wall","scripts":{"postinstall":"node setup.mjs","start":"node serve.mjs"},"dependencies":{"three":"0.180.0"}}
