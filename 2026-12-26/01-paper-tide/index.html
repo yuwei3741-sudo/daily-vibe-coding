@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8e1d1">
+<title>纸潮 · Paper Tide</title>
+<meta name="description" content="An interactive folded-paper sculpture.">
+<style>
+:root{color-scheme:light;background:#e8e1d1}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font-family:system-ui,sans-serif;background:#eee8d9}
+main{position:relative;height:100%;height:100dvh;isolation:isolate;overflow:hidden;touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{outline:2px solid #942f21;outline-offset:-12px}
+.frame{pointer-events:none;position:absolute;inset:clamp(14px,2.7vw,40px);border:1px solid rgba(91,70,44,.12);border-radius:1px}
+.frame:before,.frame:after{content:"";position:absolute;width:20px;height:20px;top:-1px}
+.frame:before{left:-1px;border-left:1px solid #897c65;border-top:1px solid #897c65}.frame:after{right:-1px;border-right:1px solid #897c65;border-top:1px solid #897c65}
+.controls{position:absolute;bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;z-index:3}
+button{appearance:none;border:0;background:transparent;color:#72634e;cursor:pointer;min-width:34px;min-height:40px;display:grid;place-items:center;border-radius:50%;font:inherit;transition:background .25s,color .25s}
+button:hover{background:#7b69551a}button:focus-visible{outline:1px solid #a93727;outline-offset:1px}
+.mode:before{content:"";height:7px;width:7px;border:1px solid currentColor;border-radius:50%;display:block;transition:background .25s,transform .25s}
+.mode[aria-pressed="true"]{color:#a93727}.mode[aria-pressed="true"]:before{background:#a93727;transform:scale(1.35)}
+.divide{height:18px;border-left:1px solid #8e806e35;margin:0 3px}
+#pause{width:40px}#pause svg{width:16px;height:16px}
+@media(max-width:600px){.frame{inset:15px}.controls{bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px))}}
+</style></head>
+<body>
+<main aria-label="纸潮，交互纸雕">
+<canvas id="art" tabindex="0" role="img" aria-label="纸雕。移动指针改变风向，触碰画面或按空格键切换形态。"></canvas>
+<div class="frame" aria-hidden="true"></div>
+<div class="controls" role="group" aria-label="纸雕形态">
+<button class="mode" aria-label="绽放" aria-pressed="true" data-mode="0"></button>
+<button class="mode" aria-label="旋涡" aria-pressed="false" data-mode="1"></button>
+<button class="mode" aria-label="折扇" aria-pressed="false" data-mode="2"></button>
+<span class="divide" aria-hidden="true"></span>
+<button id="pause" aria-label="暂停动画" aria-pressed="false"></button>
+</div></main>
+<script>
+(() => {
+'use strict';
+const cv=document.querySelector('#art'),ctx=cv.getContext('2d',{alpha:false});
+const btns=[...document.querySelectorAll('.mode')],pause=document.querySelector('#pause');
+const TAU=2*Math.PI, N=45, STEPS=19, media=matchMedia('(prefers-reduced-motion: reduce)');
+let W=1,H=1,DPR=1,unit=1,CX=0,CY=0,mode=0,lastFrame=0,t=0,raf=0,dirty=true,paused=media.matches,params=[1,0,0],target=[1,0,0];
+let px=0,py=0,tx=0,ty=0,pointerPower=0,targetPower=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,s)=>a+(b-a)*s;
+let seed=781947;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+const grain=document.createElement('canvas');grain.width=grain.height=192;const gc=grain.getContext('2d'),gimg=gc.createImageData(192,192);
+for(let i=0;i<gimg.data.length;i+=4){const n=rand(),c=n>.48?255:34;gimg.data[i]=c;gimg.data[i+1]=c;gimg.data[i+2]=c;gimg.data[i+3]=Math.floor(5+Math.abs(n-.5)*17)}
+gc.putImageData(gimg,0,0);gc.strokeStyle='rgba(95,73,46,.035)';gc.lineWidth=.6;
+for(let i=0;i<70;i++){let x=rand()*192,y=rand()*192;gc.beginPath();gc.moveTo(x,y);gc.lineTo(x+(rand()-.5)*11,y+(rand()-.5)*11);gc.stroke()}
+const palette={red:[190,43,29],redPale:[221,84,49],redDeep:[145,33,29],ivory:[239,220,180],ivoryBright:[248,235,206],ink:[32,55,76],inkLight:[48,75,95]};
+const blades=Array.from({length:N},(_,i)=>{
+ const a=i/N*TAU, wave=Math.sin(a*2+.9)+.45*Math.sin(a*5-1);
+ const col=(i%13===0||i%13===1)?'ink':((i%8===2||i%8===3||i%8===4)?'ivory':(i%3===1?'redPale':'red'));
+ return {a,i,jitter:(rand()-.5)*.035,wave,col,length:.95+rand()*.12,phase:rand()*.4};
+});
+function resize(){
+ W=Math.max(1,cv.clientWidth);H=Math.max(1,cv.clientHeight);DPR=Math.min(1.75,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+ unit=Math.min(W*.37,H*.34);CX=W*.5;CY=H*(W<H?.53:.56);
+ dirty=true;if(!raf)raf=requestAnimationFrame(render);
+}
+const project=(x,y,z)=>{
+ const yaw=-.18+.055*px, ca=Math.cos(yaw),sa=Math.sin(yaw),
+  u=x*ca-y*sa,v=x*sa+y*ca;const tilt=.72;
+ const d=v*.70+z*.72,pers=1+d*.095;
+ return {x:CX+u*unit*pers,y:CY+(v*tilt-z*.68)*unit*pers,d};
+};
+const color=(base,l,edge)=>'rgb('+base.map((c,i)=>Math.round(clamp(c*l+edge+(i===0?1.5:0),0,255))).join(',')+')';
+function geom(b,u,k){
+ const a=b.a,s=Math.sin(Math.PI*u),windA=Math.atan2(py,px),dir=Math.cos(a-windA), p=params;
+ const imp=pointerPower*(.55+.45*dir),v=Math.sin(a*3.2-t*.72+u*5+b.phase);
+ const wave=.11*v + .055*Math.sin(7*a+4*u-t*.44)+.16*imp*Math.sin(u*Math.PI);
+ const R=(.075+u*(1.04+.08*Math.sin(5*a+.6)))*b.length;
+ // three shapes: petal disk, coiling nautilus, open fan.
+ let theta=a + p[0]*(.12+.66*u*u+.065*Math.sin(a*3+u*4)*u) +
+ p[1]*(.35+1.57*u*u+.10*Math.sin(5*a)*u) +
+ p[2]*(.24-.5*u+.24*Math.sin(a)*u);
+ theta+=.07*imp*Math.sin(a-windA)*u+.035*v*u;
+ let rad=R*(p[0]*(.94+.07*Math.cos(a*3+.3))*1.09 +p[1]*(.91+.17*Math.sin(a+u*5))+
+ p[2]*(.88+.19*Math.cos(a-.75)+.17*Math.sin(a*2+u*2)));
+ let z=p[0]*(.05+.51*Math.pow(u,1.22)+.14*s+.13*Math.sin(a*3+u*2.8)*u) +
+ p[1]*(.04+.68*Math.pow(u,1.35)+.13*s+.13*Math.sin(a+u*3)*u) +
+ p[2]*(.06+.29*u+.51*Math.pow(.5+.5*Math.sin(a-.55),2)*u+.12*s);
+ z+=wave*u + .035*Math.cos(a*9)*s;
+ const broad=(.008+.042*Math.pow(u,.94))*(.91+.10*Math.sin(a*3+1))*(p[1]*.84+p[0]+p[2]*1.04);
+ const edge=k===0?0:broad*k*(1-.52*Math.pow(u,9));
+ const fold=(.010+.035*s)*Math.pow(u,.5);
+ // Slightly asymmetrical folds form two light-catching paper surfaces.
+ z+=(k===0?fold: -fold*(k===-1?.32:.8))+k*.027*Math.sin(a+u*4)*u;
+ return {x:rad*Math.cos(theta)-edge*Math.sin(theta),y:rad*Math.sin(theta)+edge*Math.cos(theta),z};
+}
+function shade(a,b,c){
+ const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
+ const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,L=Math.hypot(nx,ny,nz)||1;
+ const light=(nx*-.38+ny*-.52+nz*.76)/L;
+ return .72+.36*Math.max(0,light)+.11*Math.abs(light);
+}
+function path(poly){ctx.beginPath();ctx.moveTo(poly[0].x,poly[0].y);for(let j=1;j<poly.length;j++)ctx.lineTo(poly[j].x,poly[j].y);ctx.closePath()}
+function draw(){
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ const bg=ctx.createRadialGradient(W*.43,H*.40,0,W*.52,H*.54,Math.hypot(W,H)*.72);bg.addColorStop(0,'#f6f0e0');bg.addColorStop(.65,'#ebe2cf');bg.addColorStop(1,'#cabfa8');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // Paper sheets on table: diffuse gallery light and subtle sun shadows.
+ ctx.save();ctx.translate(CX+unit*.10,CY+unit*.43);ctx.scale(1,.47);
+ const s=ctx.createRadialGradient(0,0,unit*.14,0,0,unit*1.36);s.addColorStop(0,'rgba(78,50,30,.32)');s.addColorStop(.4,'rgba(86,57,35,.22)');s.addColorStop(.72,'rgba(88,61,41,.08)');s.addColorStop(1,'rgba(88,61,41,0)');ctx.fillStyle=s;ctx.fillRect(-unit*1.4,-unit*1.4,unit*2.8,unit*2.8);ctx.restore();
+ const faces=[], shadows=[];
+ for(const blade of blades){
+  const verts=[];
+  for(let j=0;j<=STEPS;j++){
+   const u=j/STEPS;
+   verts.push([-1,0,1].map(k=>{const g=geom(blade,u,k);return {...g,P:project(g.x,g.y,g.z)}}));
+  }
+  const sh=verts.map(v=>v[0]).concat(verts.map(v=>v[2]).reverse()).map(v=>project(v.x+v.z*.27,v.y+v.z*.35,0));
+  shadows.push(sh);
+  for(let j=0;j<STEPS;j++){
+   for(let k=0;k<2;k++){
+    const vs=[verts[j][k],verts[j+1][k],verts[j+1][k+1],verts[j][k+1]],points=vs.map(v=>v.P);
+    const depth=points.reduce((a,p)=>a+p.d,0)/4;
+    let col=blade.col;
+    if(k===1){col=col==='ivory'?'ivoryBright':col==='ink'?'inkLight':blade.i%7===0?'ivory':col==='red'?'redDeep':'red'}
+    // Fold tips retain light, root remains occluded.
+    const l=shade(vs[0],vs[1],vs[3])*(.76+.24*Math.pow((j+.65)/STEPS,.33));
+    faces.push({points,depth,fill:color(palette[col],l,0),edge:j===STEPS-1,crease:k===1,j});
+   }
+  }
+ }
+ ctx.save();ctx.filter='blur('+Math.max(1,unit*.018)+'px)';ctx.fillStyle='rgba(71,42,24,.026)';for(const sh of shadows){path(sh);ctx.fill()}ctx.restore();
+ faces.sort((a,b)=>a.depth-b.depth);
+ ctx.lineJoin='round';
+ for(const f of faces){path(f.points);ctx.fillStyle=f.fill;ctx.fill();ctx.strokeStyle=f.fill;ctx.lineWidth=.75;ctx.stroke()
+  if(f.crease){const pp=f.points;ctx.beginPath();ctx.moveTo(pp[0].x,pp[0].y);ctx.lineTo(pp[1].x,pp[1].y);ctx.strokeStyle='rgba(255,240,207,.17)';ctx.lineWidth=.6;ctx.stroke()}
+  if(f.edge){const pp=f.points;ctx.beginPath();ctx.moveTo(pp[1].x,pp[1].y);ctx.lineTo(pp[2].x,pp[2].y);ctx.strokeStyle='rgba(255,244,218,.42)';ctx.lineWidth=.9;ctx.stroke()}
+ }
+ // A small weighted paper rivet in the centre of the sculpture, shaded and recessed.
+ const pin=project(0,0,.11),r=unit*.038,pg=ctx.createRadialGradient(pin.x-r*.3,pin.y-r*.3,0,pin.x,pin.y,r);pg.addColorStop(0,'#b94e31');pg.addColorStop(.65,'#8d2b22');pg.addColorStop(1,'#5d2726');ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(pin.x,pin.y,r,r*.73,0,0,TAU);ctx.fill();ctx.strokeStyle='#d18a62';ctx.lineWidth=.6;ctx.stroke();
+ ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,W,H);
+ // Very fine vignette for a physical object rather than a UI.
+ const vign=ctx.createRadialGradient(W*.5,H*.47,Math.min(W,H)*.28,W*.5,H*.47,Math.hypot(W,H)*.66);vign.addColorStop(0,'transparent');vign.addColorStop(1,'rgba(87,59,29,.08)');ctx.fillStyle=vign;ctx.fillRect(0,0,W,H);
+}
+function render(now){
+ raf=0;const dt=Math.min(.05,Math.max(.001,(now-(lastFrame||now))/1000));lastFrame=now;
+ if(!paused)t+=dt;
+ const ease=1-Math.exp(-dt*5);let active=!paused;
+ if(paused&&media.matches){px=tx;py=ty;pointerPower=targetPower;params=target.slice()}
+ else{
+  px=mix(px,tx,ease);py=mix(py,ty,ease);pointerPower=mix(pointerPower,targetPower,ease);
+  for(let i=0;i<3;i++)params[i]=mix(params[i],target[i],ease*.65);
+  active=active||Math.abs(px-tx)+Math.abs(py-ty)+Math.abs(pointerPower-targetPower)+params.reduce((s,p,i)=>s+Math.abs(p-target[i]),0)>.002;
+ }
+ draw();dirty=false;
+ if(active&&!document.hidden)raf=requestAnimationFrame(render)
+}
+function request(){dirty=true;if(!raf&&!document.hidden)raf=requestAnimationFrame(render)}
+function setMode(n){mode=((n%3)+3)%3;target=target.map((_,i)=>i===mode?1:0);btns.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));request()}
+function setPause(v){paused=v;pause.setAttribute('aria-pressed',String(v));pause.setAttribute('aria-label',v?'播放动画':'暂停动画');pause.innerHTML=v?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';request()}
+function point(e){const rect=cv.getBoundingClientRect();tx=clamp((e.clientX-rect.left-CX)/(unit*1.2),-1,1);ty=clamp((e.clientY-rect.top-CY)/(unit*1.2),-1,1);targetPower=1;request()}
+let down=null;
+cv.addEventListener('pointerdown',e=>{point(e);down={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointermove',point);
+cv.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<10)setMode(mode+1);down=null;if(e.pointerType==='touch'){targetPower=0;tx=ty=0;request()}});
+cv.addEventListener('pointercancel',()=>{down=null;tx=ty=targetPower=0;request()});
+cv.addEventListener('pointerleave',()=>{if(!down){targetPower=0;tx=ty=0;request()}});
+cv.addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='Enter'){e.preventDefault();setMode(mode+1)}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();setMode(mode+(e.key==='ArrowRight'?1:-1))}});
+btns.forEach(b=>b.addEventListener('click',()=>setMode(Number(b.dataset.mode))));
+pause.addEventListener('click',()=>setPause(!paused));
+media.addEventListener('change',e=>setPause(e.matches));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;lastFrame=0}else request()});
+window.addEventListener('resize',resize,{passive:true});resize();setPause(paused);
+})();
+</script>
+</body>
+</html>
