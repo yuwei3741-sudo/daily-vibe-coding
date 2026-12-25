@@ -6,9 +6,13 @@
 
 - [2026-12-25](2026-12-25/) — 一卷纸带的冬夜 / 字潮
 
+## 独立项目
+
+- [光隙 · Instant Film](projects/instant-film-camera/) — 透明机械拍立得、十二种胶片滤镜、连续出片与记忆墙（含使用画面与教程）。
+
 ## 如何体验
 
-下载或克隆仓库，双击每个作品目录内的 `index.html` 即可体验。作品使用原生 HTML、CSS、JavaScript，不需要安装依赖。
+下载或克隆仓库，双击每日作品目录内的 `index.html` 即可体验。每日小型作品无需安装依赖；独立项目请按照对应 README 的运行教程操作。
 
 ```sh
 git clone https://github.com/yuwei3741-sudo/daily-vibe-coding.git
