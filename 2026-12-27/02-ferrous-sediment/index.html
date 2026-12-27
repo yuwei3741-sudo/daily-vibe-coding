@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="一只磁铁与一盘铁砂。拖动磁铁，把看不见的磁场雕刻成可留下的痕迹。">
+<title>铁屑迁徙 / Ferrous Sediment</title>
+<style>
+  :root {color-scheme:dark;--edge:#7a7771;--black:#16191a;}
+  * {box-sizing:border-box}
+  html,body {height:100%;margin:0;overscroll-behavior:none}
+  body {
+    background:radial-gradient(ellipse at 49% 24%,#343537 0%,#232629 40%,#131619 100%);
+    color:#cfcac0;display:grid;place-items:center;font:14px/1.4 system-ui,sans-serif;
+    overflow:hidden;touch-action:none;
+  }
+  body::before {content:"";inset:0;position:fixed;pointer-events:none;opacity:.19;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");}
+  main {position:relative;display:grid;grid-template-rows:minmax(0,1fr) 52px;width:min(90vw,140vh);height:min(83vh,66vw);min-height:250px;max-width:1400px;gap:11px}
+  .frame {position:relative;min-height:0;padding:17px;border:1px solid #777874;border-radius:34px;
+    background:linear-gradient(133deg,#4d4e4c,#313433 32%,#242726 70%,#111615);
+    box-shadow:0 26px 60px -22px #000, 0 3px 0 #080b0c,0 2px 1px 1px #4e4a44 inset,0 0 0 4px #151818;
+  }
+  .well {width:100%;height:100%;border-radius:20px;overflow:hidden;position:relative;background:#272728;border:1px solid #121515;box-shadow:0 0 0 1px #55534b,0 0 5px 3px #101314 inset;}
+  .well::after {content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 15px 27px #0005,inset 0 -7px 15px #0005,inset 0 0 3px 2px #12141466;}
+  canvas {width:100%;height:100%;display:block;cursor:grab;outline:none;touch-action:none;}
+  canvas.grabbing {cursor:grabbing;} canvas:focus-visible {outline:2px solid #d8bc8f;outline-offset:-4px;}
+  .screw {position:absolute;width:12px;height:12px;border-radius:50%;background:linear-gradient(140deg,#b1b2ac,#626760 49%,#2b2d2b 53%,#4b4e48);box-shadow:0 1px 1px #000,0 0 0 1px #232824;z-index:2;pointer-events:none}
+  .screw::after {position:absolute;content:"";height:1.4px;width:7px;top:5px;left:2.4px;background:#333b37;box-shadow:0 .5px #b0b0a38a;transform:rotate(-39deg);}
+  .s1 {left:7px;top:7px}.s2 {right:7px;top:7px}.s3 {bottom:7px;left:7px}.s4 {bottom:7px;right:7px}
+  footer {display:flex;align-items:center;justify-content:space-between;padding:0 10px;}
+  .stamp {display:flex;align-items:center;gap:6px;color:#858987;opacity:.8;text-shadow:0 1px #111}
+  .stamp svg{display:block}.stamp .lines{display:flex;gap:3px;align-items:center}.stamp .lines i{display:block;width:1px;height:10px;background:#858987}.stamp .lines i:nth-child(2n){height:5px}
+  .actions {display:flex;gap:10px}
+  button {border:1px solid #555b59;background:linear-gradient(160deg,#373c3b,#222726);border-radius:13px;width:44px;height:44px;display:grid;place-items:center;color:#b9bfbb;box-shadow:0 2px 4px #0008,inset 0 1px #696c65;cursor:pointer}
+  button:hover{color:#fff;border-color:#a8b3aa}button:active{transform:translateY(1px);}button:focus-visible{outline:2px solid #d8bc8f;outline-offset:2px}
+  button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .sr {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  @media(max-width:650px) and (orientation:portrait) {
+    main{width:93vw;height:88dvh;max-height:900px;gap:11px}
+    .frame{padding:12px;border-radius:26px}.well{border-radius:17px}.screw{width:9px;height:9px}.screw::after{left:1.5px;top:4px;width:6px}
+    .s1{left:4px;top:4px}.s2{right:4px;top:4px}.s3{left:4px;bottom:4px}.s4{right:4px;bottom:4px}
+  }
+  @media(max-height:420px) and (orientation:landscape) {
+    main{width:88vw;height:93dvh;grid-template-rows:minmax(0,1fr) 38px;gap:6px}.frame{padding:11px;border-radius:22px}.well{border-radius:13px}
+    button{width:36px;height:36px;border-radius:9px}
+  }
+</style>
+</head>
+<body>
+<main aria-label="铁屑迁徙，磁性雕塑">
+  <div class="frame"><div class="well"><canvas id="tray" tabindex="0" role="img" aria-label="铁砂托盘。拖动磁铁使铁屑聚集并留下形态。键盘方向键移动，空格切换磁场。" aria-describedby="instruction"></canvas></div><span class="screw s1"></span><span class="screw s2"></span><span class="screw s3"></span><span class="screw s4"></span></div>
+  <footer>
+    <div class="stamp" aria-hidden="true"><svg width="31" height="27" viewBox="0 0 31 27"><rect x=".5" y=".5" width="30" height="26" rx="2" fill="none" stroke="currentColor" opacity=".65"/><text x="5" y="21" font-family="Arial,sans-serif" font-size="16" fill="currentColor">Fe</text><text x="20" y="8" font-family="Arial,sans-serif" font-size="6" fill="currentColor">26</text></svg><div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="actions">
+      <button type="button" id="reset" title="重新铺砂 / Reset" aria-label="重新铺砂"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/></svg></button>
+      <button type="button" id="save" title="保存痕迹 / Save image" aria-label="保存痕迹 PNG"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></button>
+    </div>
+  </footer>
+  <p class="sr" id="instruction">按住托盘上的磁铁或任意位置并缓慢移动。铁砂沿磁场方向汇聚、流动。松手，痕迹留在托盘中。键盘方向键移动磁铁，空格切换吸附状态，右下角可重置或保存图片。</p>
+</main>
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('tray'), ctx=canvas.getContext('2d',{alpha:false});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const TAU=Math.PI*2;
+let W=1,H=1,dpr=1,scale=1,N=0, p=[], seed=72619,last=0,rest=0,frame=0,dirty=true,held=false,keyHeld=false, pointer=-1;
+let bg=document.createElement('canvas'), residue=document.createElement('canvas'), puckImg=document.createElement('canvas');
+let mag={x:0,y:0,tx:0,ty:0,angle:-.55,targetAngle:-.55,r:36,charge:0},prevTrail={x:0,y:0};
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function normal(){return (rand()+rand()+rand()+rand()-2)*.9}
+function buildBackground(){
+  bg.width=Math.ceil(W*dpr);bg.height=Math.ceil(H*dpr);
+  const g=bg.getContext('2d',{alpha:false});g.scale(dpr,dpr);
+  let v=g.createRadialGradient(W*.34,H*.23,5,W*.49,H*.45,Math.max(W,H)*.72);
+  v.addColorStop(0,'#333735');v.addColorStop(.58,'#242927');v.addColorStop(1,'#151a19');g.fillStyle=v;g.fillRect(0,0,W,H);
+  const im=g.getImageData(0,0,bg.width,bg.height),data=im.data;
+  let s=77;for(let i=0;i<data.length;i+=4){s=(Math.imul(s,1664525)+1013904223)>>>0;const n=(s/4294967296-.5)*17;data[i]+=n;data[i+1]+=n;data[i+2]+=n}
+  g.putImageData(im,0,0);
+  g.globalAlpha=.17;g.lineWidth=.5;g.strokeStyle='#696c64';
+  for (let i=0;i<24;i++){let y=(i+1)*H/25;g.beginPath();g.moveTo(W*.04,y);g.lineTo(W*.04+4+(i%4===0?6:0),y);g.moveTo(W*.96,y);g.lineTo(W*.96-4-(i%4===0?6:0),y);g.stroke()}
+  g.globalAlpha=1;
+}
+function buildPuck(){
+  const L=192,R=84,C=L/2;puckImg.width=puckImg.height=L;
+  const c=puckImg.getContext('2d');
+  const gr=c.createLinearGradient(9,8,183,180);gr.addColorStop(0,'#bfc6c2');gr.addColorStop(.24,'#515b58');gr.addColorStop(.63,'#242d2b');gr.addColorStop(1,'#9da49e');
+  c.fillStyle=gr;c.beginPath();c.arc(C,C,R,0,TAU);c.fill();
+  c.fillStyle='#9e7852';c.beginPath();c.arc(C,C,R-4,0,TAU);c.fill();
+  const face=c.createLinearGradient(23,18,155,172);face.addColorStop(0,'#858c87');face.addColorStop(.29,'#4f5955');face.addColorStop(.49,'#777e76');face.addColorStop(.66,'#3d4743');face.addColorStop(1,'#202825');
+  c.fillStyle=face;c.beginPath();c.arc(C,C,R-9,0,TAU);c.fill();
+  c.save();c.beginPath();c.arc(C,C,R-9,0,TAU);c.clip();
+  for(let i=0;i<80;i++){let rad=i*.96+.5;c.strokeStyle=i%3===0?'rgba(214,218,203,.11)':'rgba(7,12,11,.11)';c.lineWidth=.7;c.beginPath();c.arc(C,C,rad,0,TAU);c.stroke()}
+  c.restore();
+  c.strokeStyle='#b2b0a0';c.lineWidth=1.4;c.beginPath();c.arc(C,C,R-11,0,TAU);c.stroke();
+  c.strokeStyle='#181e1b';c.lineWidth=1;c.beginPath();c.arc(C,C,R-7,0,TAU);c.stroke();
+  c.fillStyle='#c6c0a9';c.fillRect(C-1,C-53,2,11);c.fillRect(C-1,C+42,2,11);
+  c.fillStyle='#bac1b7';c.font='bold 27px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('N',C,C-14);
+  c.fillStyle='#292f2b';c.font='20px Arial';c.fillText('S',C,C+21);
+  c.strokeStyle='#bcb6a1';c.lineWidth=.8;c.beginPath();c.moveTo(C-20,C+3);c.lineTo(C+20,C+3);c.stroke();
+  c.fillStyle='#ccc6b1';c.beginPath();c.arc(C-20,C-35,2,0,TAU);c.fill();
+}
+function initParticles(){
+  // A granular, almost geological ring, already a small sculpture before touching.
+  seed=72619;p=[];N=Math.round(clamp(W*H/28,8500,20000));
+  const cx=W*.52,cy=H*.48,short=Math.min(W,H), wide=W/H>1;
+  for(let i=0;i<N;i++){
+    let x,y,a,b,bucket=rand();
+    if(bucket<.8){
+      a=rand()*TAU;
+      let wave=Math.sin(3*a+.4)*.055 + Math.sin(a*7+1.3)*.018;
+      let radial=short*(.29+wave+normal()*.034+.023*Math.sin(12*a+3*normal()));
+      if(bucket>.67)radial+=short*(.075+normal()*.028);
+      x=cx+Math.cos(a)*radial*(wide?1.22:.89);y=cy+Math.sin(a)*radial*(wide?.92:1.16);
+      b=a+Math.PI*.49+.16*Math.sin(a*5);
+    }else{
+      x=W*(.06+rand()*.88);y=H*(.06+rand()*.88);
+      b=rand()*TAU;
+    }
+    let dust=rand(), group=Math.floor(rand()*8),len=(.65+dust*dust*2.8)*scale;
+    p.push({x:clamp(x,5,W-5),y:clamp(y,5,H-5),vx:0,vy:0,a:b,h:group,l:len,z:rand(),r:rand(),mob:.5+rand()*.5});
+  }
+  mag.x=mag.tx=W*.82;mag.y=mag.ty=H*.78;mag.charge=0;mag.angle=mag.targetAngle=-.55;
+  residue.width=Math.ceil(W*dpr);residue.height=Math.ceil(H*dpr);prevTrail={x:mag.x,y:mag.y};
+  rest=0;dirty=true;
+}
+function resize(){
+  const rect=canvas.getBoundingClientRect();if(rect.width<5||rect.height<5)return;
+  const oldW=W,oldH=H,old= p.length;
+  W=rect.width;H=rect.height;dpr=Math.min(devicePixelRatio||1,1.75);scale=clamp(Math.min(W,H)/540,.58,1.4);
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  mag.r=clamp(Math.min(W,H)*.071,23,47);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  buildBackground();
+  if(!old)initParticles();else{
+    for(const q of p){q.x*=W/oldW;q.y*=H/oldH;q.vx=0;q.vy=0;q.l*=Math.min(W,H)/Math.min(oldW,oldH);}
+    mag.x=mag.tx=clamp(mag.x*W/oldW,mag.r,W-mag.r);mag.y=mag.ty=clamp(mag.y*H/oldH,mag.r,H-mag.r);
+    const temp=document.createElement('canvas');temp.width=residue.width;temp.height=residue.height;temp.getContext('2d').drawImage(residue,0,0);
+    residue.width=canvas.width;residue.height=canvas.height;residue.getContext('2d').drawImage(temp,0,0,residue.width,residue.height);
+    prevTrail={x:mag.x,y:mag.y};dirty=true;rest=0;
+  }
+  requestDraw();
+}
+const shades=['#393b36','#52564e','#686a60','#7b8075','#93988b','#b2b4a1','#c5c2ad','#e0d6b8'];
+const glints=['#0b0d0b','#191b17','#242823','#30352d','#363b33','#444839','#555747','#6d6b55'];
+function stampTrail(){
+ const d=Math.hypot(mag.x-prevTrail.x,mag.y-prevTrail.y);if(!held&&!keyHeld)return;
+ if(d<2)return;
+ const c=residue.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+ c.lineCap='round';c.lineJoin='round';
+ c.strokeStyle='rgba(12,16,14,.055)';c.lineWidth=mag.r*1.4;c.beginPath();c.moveTo(prevTrail.x,prevTrail.y);c.lineTo(mag.x,mag.y);c.stroke();
+ c.strokeStyle='rgba(156,148,111,.022)';c.lineWidth=mag.r*.18;c.beginPath();c.moveTo(prevTrail.x+mag.r*.63,prevTrail.y);c.lineTo(mag.x+mag.r*.63,mag.y);c.stroke();
+ prevTrail={x:mag.x,y:mag.y};
+}
+function physics(dt){
+  const active=held||keyHeld, rm=reduce.matches;
+  const previousX=mag.x,previousY=mag.y;
+  const f=rm?1:1-Math.pow(.70,dt);
+  mag.x+=(mag.tx-mag.x)*f;mag.y+=(mag.ty-mag.y)*f;
+  const travelX=mag.x-previousX,travelY=mag.y-previousY;
+  if(Math.hypot(travelX,travelY)>1.2)mag.targetAngle=Math.atan2(travelY,travelX)+Math.PI/2;
+  let ad=Math.atan2(Math.sin(mag.targetAngle-mag.angle),Math.cos(mag.targetAngle-mag.angle));
+  mag.angle+=ad*(rm?1:.1*dt);mag.charge+=(active?1-mag.charge:-mag.charge)*(active?.16:.075)*dt;
+  const rng=Math.min(W,H)*.38, r=mag.r;
+  let c=Math.cos(mag.angle),s=Math.sin(mag.angle), m=0;
+  for(const q of p){
+    let dx=q.x-mag.x,dy=q.y-mag.y,dist=Math.sqrt(dx*dx+dy*dy)+.001;
+    const effect=Math.max(0,1-dist/rng);const E=effect*effect*mag.charge;
+    if(E>.001){
+      // The projected vector field of two opposite poles within the magnet.
+      const x1=dx-c*r*.52,y1=dy-s*r*.52,x2=dx+c*r*.52,y2=dy+s*r*.52;
+      const d1=Math.pow(x1*x1+y1*y1+r*r*.06,1.5),d2=Math.pow(x2*x2+y2*y2+r*r*.06,1.5);
+      const bx=x1/d1-x2/d2,by=y1/d1-y2/d2;
+      const fieldAngle=Math.atan2(by,bx);
+      let da=Math.atan2(Math.sin((fieldAngle-q.a)*2),Math.cos((fieldAngle-q.a)*2))*.5;
+      q.a+=da*Math.min(.65,E*.26*dt);
+      // Dense ridges have distinct preferred distances; repulsion prevents the grains covering the magnet.
+      let ux=dx/dist,uy=dy/dist,theta=Math.atan2(dy,dx)-mag.angle;
+      const target=r*(1.06+q.r*2.1 + .35*Math.sin(2*theta+q.r*4));
+      let force=clamp((dist-target)*.031,-2.0,3.0)*E;
+      if(dist<r*1.01)force-=2.7*E;
+      const bend=Math.sin(theta*3+q.r*6.28)*E*.65;
+      q.vx+=(-ux*force-uy*bend+travelX*.033*E)*q.mob*dt;q.vy+=(-uy*force+ux*bend+travelY*.033*E)*q.mob*dt;
+    }else if(!active && (Math.abs(q.vx)+Math.abs(q.vy)>.04)){
+      // Inertia after release, like a tiny landslide down a granular ridge.
+      q.vy+=.014*dt;q.a+=.002*(q.r-.5)*dt;
+    }
+    const damp=Math.pow(active?.84:.87,dt);q.vx*=damp;q.vy*=damp;
+    q.vx=clamp(q.vx,-6,6);q.vy=clamp(q.vy,-6,6);
+    if(rm&&!active){q.vx=0;q.vy=0}
+    q.x=clamp(q.x+q.vx*dt,3,W-3);q.y=clamp(q.y+q.vy*dt,3,H-3);
+    m+=Math.abs(q.vx)+Math.abs(q.vy);
+  }
+  stampTrail();
+  return m/p.length;
+}
+function draw(includePuck=true){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(bg,0,0,W,H);ctx.drawImage(residue,0,0,W,H);
+ // Layered, anisotropic metal slivers. Stroke lengths and reflected tones are individually seeded.
+ for(let g=0;g<8;g++){
+   ctx.beginPath();ctx.strokeStyle=glints[g];ctx.lineWidth=1.15*scale;
+   for(const q of p){if(q.h!==g)continue;const dx=Math.cos(q.a)*q.l,dy=Math.sin(q.a)*q.l;ctx.moveTo(q.x-dx+.55,q.y-dy+.8);ctx.lineTo(q.x+dx+.55,q.y+dy+.8)}
+   ctx.stroke();
+ }
+ for(let g=0;g<8;g++){
+   ctx.beginPath();ctx.strokeStyle=shades[g];ctx.lineWidth=(g>5?.61:.76)*scale;
+   for(const q of p){if(q.h!==g)continue;const dx=Math.cos(q.a)*q.l,dy=Math.sin(q.a)*q.l;ctx.moveTo(q.x-dx,q.y-dy);ctx.lineTo(q.x+dx,q.y+dy)}
+   ctx.stroke();
+ }
+ if(includePuck){
+   const r=mag.r;
+   ctx.save();ctx.translate(mag.x,mag.y);
+   const shadow=ctx.createRadialGradient(r*.11,r*.24,r*.42,r*.12,r*.27,r*1.38);shadow.addColorStop(0,'#000c');shadow.addColorStop(.68,'#0008');shadow.addColorStop(1,'#0000');ctx.fillStyle=shadow;ctx.fillRect(-r*1.7,-r*1.3,r*3.4,r*3.2);
+   ctx.rotate(mag.angle+Math.PI/2);
+   if(mag.charge>.04){ctx.strokeStyle='rgba(180,151,106,'+(mag.charge*.6)+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,r*1.07,0,TAU);ctx.stroke()}
+   ctx.drawImage(puckImg,-r*1.14,-r*1.14,r*2.28,r*2.28);ctx.restore();
+ }
+}
+function loop(t){
+ frame=0;const dt=last?clamp((t-last)/16.667,.35,2):1;last=t;
+ const m=physics(dt);draw();dirty=false;
+ const active=held||keyHeld||mag.charge>.025||Math.hypot(mag.tx-mag.x,mag.ty-mag.y)>.5||m>.008;
+ if(active){rest=0;requestDraw()}else if(rest++<12 && !reduce.matches){requestDraw()}else{last=0}
+}
+function requestDraw(){if(!frame)frame=requestAnimationFrame(loop)}
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ mag.tx=clamp(e.clientX-r.left,mag.r*1.06,W-mag.r*1.06);mag.ty=clamp(e.clientY-r.top,mag.r*1.06,H-mag.r*1.06);
+ requestDraw();
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(pointer!==-1)return;
+ pointer=e.pointerId;canvas.setPointerCapture(e.pointerId);held=true;keyHeld=false;canvas.classList.add('grabbing');prevTrail={x:mag.x,y:mag.y};point(e);e.preventDefault();
+});
+canvas.addEventListener('pointermove',e=>{if(held&&e.pointerId===pointer){point(e);e.preventDefault()}});
+function release(e){if(e.pointerId!==pointer)return;held=false;pointer=-1;canvas.classList.remove('grabbing');requestDraw()}
+canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
+canvas.addEventListener('keydown',e=>{
+ if(e.key===' '||e.code==='Space'){e.preventDefault();keyHeld=!keyHeld;prevTrail={x:mag.x,y:mag.y};requestDraw();return}
+ const map={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+ if(map[e.key]){e.preventDefault();let d=map[e.key];mag.tx=clamp(mag.tx+d[0]*mag.r*.4,mag.r*1.06,W-mag.r*1.06);mag.ty=clamp(mag.ty+d[1]*mag.r*.4,mag.r*1.06,H-mag.r*1.06);requestDraw()}
+});
+canvas.addEventListener('blur',()=>{keyHeld=false;requestDraw()});
+document.querySelector('#reset').addEventListener('click',()=>{held=false;keyHeld=false;pointer=-1;canvas.classList.remove('grabbing');initParticles();requestDraw()});
+document.querySelector('#save').addEventListener('click',()=>{
+ draw(false);const a=document.createElement('a');a.download='ferrous-sediment-'+Date.now()+'.png';a.href=canvas.toDataURL('image/png');a.click();draw(true);
+});
+buildPuck();new ResizeObserver(resize).observe(canvas);resize();
+})();
+</script>
+</body>
+</html>
