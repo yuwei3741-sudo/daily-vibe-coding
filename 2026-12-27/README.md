@@ -55,3 +55,23 @@
 以深海发光水母为灵感，将它的呼吸、纤维、触须和潮流变成一张细密的动态版画。移动指针或手指拨动触须，点击切换潮向；可暂停并导出喜欢的瞬间。
 
 夜间加更作品均为自包含 HTML，支持触摸和减少动态设置，无需联网或外部素材。
+
+## GitHub 灵感重做 · 把物理体验变为创意设计
+
+### 05 · 视差 / PHASE SHIFT
+
+[完整项目与使用教程](05-phase-shift/) · [打开源码](05-phase-shift/index.html) · [开源灵感](https://github.com/obta1ner/lenticular)
+
+![视差：熔融玻璃状态](05-phase-shift/preview-glass.webp)
+
+实体柱镜印刷的交错光栅原理：通过鼠标、触摸或键盘改变观看角度，让原创建模影像在钢铁、熔融玻璃、深蓝晶体之间转换。使用本地原创视觉素材，无外部运行依赖。源参考 MIT 许可证附于项目。
+
+### 06 · 废稿展 / The Unissued Archive
+
+[完整项目与使用教程](06-unissued-archive/) · [运行入口](06-unissued-archive/dist/index.html) · [开源机制](https://github.com/item-develop/paper-crumple-demo)
+
+![四张被揉皱的海报](06-unissued-archive/preview.webp)
+
+![从纸团展开的原创印刷海报](06-unissued-archive/preview-unfold.webp)
+
+点击四个纸团逐步展开成四张原创印刷海报；拖拽和抛掷时会产生物理惯性。基于真实 Houdini VAT 形变、Three.js 与 Cannon-es，加入同源预烘焙的软件渲染版本以支持禁用 WebGL 的设备。保留 MIT 许可及原始来源；进入 dist 目录启动本地静态服务器，详细步骤见 README。

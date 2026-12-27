@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#202123">
+<title>视差 · PHASE SHIFT</title>
+<style>
+:root { color-scheme:dark; --scene: 0; --warm:0; --blue:0; --gx:52%; --gy:25%; }
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#202123;overflow:hidden;overscroll-behavior:none}
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.room{height:100%;height:100svh;width:100%;display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;background:
+radial-gradient(ellipse at 49% 38%,rgba(99,104,116,.18),transparent 63%),
+radial-gradient(ellipse at 28% 67%,rgba(150,53,20,calc(var(--warm)*.25)),transparent 54%),
+radial-gradient(ellipse at 72% 60%,rgba(30,70,143,calc(var(--blue)*.24)),transparent 59%),
+linear-gradient(146deg,#404143 0%,#282a2d 48%,#121315 100%);}
+.room::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.34;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+.deck{position:relative;display:grid;place-items:center;width:100%;height:100%;perspective:1300px;touch-action:none;outline:none}
+.cardframe{position:relative;width:min(84vw,calc((100svh - 114px)*.75),570px);aspect-ratio:3/4;transform-style:preserve-3d;will-change:transform;transform:rotateY(-9deg) rotateX(5deg);}
+.card{overflow:hidden;position:absolute;inset:0;isolation:isolate;background:#0e1012;border-radius:1.1px;box-shadow:0 0 0 .7px rgba(239,241,241,.5),2px 1px 1px #c6c8cc,3px 2px 1px #676a70,5px 4px 1px #37393c,9px 9px 14px rgba(0,0,0,.35),25px 34px 50px rgba(0,0,0,.54),0 0 75px rgba(0,0,0,.08);touch-action:none;cursor:grab}
+.card:active{cursor:grabbing}
+.card::after{position:absolute;content:"";inset:0;pointer-events:none;z-index:3;background:
+radial-gradient(ellipse at var(--gx) var(--gy),rgba(255,255,255,.19),transparent 34%),
+linear-gradient(115deg,rgba(255,255,255,.16),transparent 20%,transparent 70%,rgba(255,255,255,.05) 81%,transparent 97%);
+mix-blend-mode:screen;box-shadow:inset 0 0 0 1px #ffffff52,inset 0 0 12px #fff2}
+canvas{width:100%;height:100%;position:absolute;inset:0;display:block}
+#picture{background:#101215 url(assets/phase-1.webp) center center/cover no-repeat}
+.edge{position:absolute;inset:0;z-index:4;pointer-events:none;border:1px solid #fff6;box-shadow:inset 0 0 2px 1px #0007}
+.anchor{position:absolute;bottom:0;left:50%;transform:translate(-50%,45%) rotateX(72deg);width:84%;height:13%;z-index:-1;background:#08090a;filter:blur(23px);opacity:.7;border-radius:50%;pointer-events:none}
+.selector{position:absolute;left:50%;bottom:max(22px, env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px;padding:0 3px;z-index:6}
+.selector button{display:grid;place-items:center;width:34px;height:38px;padding:0;border:0;background:none;cursor:pointer;opacity:.8;transition:opacity .2s}
+.selector button::after{content:"";height:3px;width:20px;border-radius:1px;background:#878b91;transition:background .25s, transform .25s, box-shadow .25s}
+.selector button.active::after{background:#fff;box-shadow:0 0 7px #ffffff5c;transform:scaleX(1.14)}
+.selector button:focus-visible{outline:1px solid #fff;border-radius:3px}
+.selector button:hover{opacity:1}
+.hint{font-size:11px;position:absolute;left:50%;bottom:max(63px,calc(env(safe-area-inset-bottom) + 42px));transform:translateX(-50%);pointer-events:none;letter-spacing:.1em;color:#d5d8db82;white-space:nowrap;opacity:.9;transition:opacity 1.1s}
+.hint.hide{opacity:0}
+@media(max-width:650px){.cardframe{width:min(86vw,calc((100svh - 100px)*.75),570px)}.selector{bottom:max(15px,env(safe-area-inset-bottom))}.hint{bottom:max(53px,calc(env(safe-area-inset-bottom) + 39px));font-size:10px}}
+@media(max-height:440px){.cardframe{width:min(69vw,calc((100svh - 48px)*.75),570px)}.selector{left:auto;right:10px;bottom:50%;transform:translateY(50%);flex-direction:column;gap:2px}.hint{display:none}}
+@media(prefers-reduced-motion:reduce){.selector button,.selector button::after{transition:none}}
+</style>
+</head>
+<body>
+<main class="room" id="room">
+<h1 class="visually-hidden">视差 · PHASE SHIFT</h1>
+<section class="deck" id="deck" tabindex="0" aria-label="光栅海报：移动或拖动切换视角，键盘一二三选择画面，空格切换自动动画">
+<div class="cardframe" id="frame">
+<div class="anchor" aria-hidden="true"></div>
+<div class="card" id="card">
+<canvas id="picture" width="900" height="1200" aria-label="三种材质状态的环形雕塑"></canvas>
+<div class="edge" aria-hidden="true"></div>
+</div>
+</div>
+<div class="hint" id="hint">左右移动 / 轻触切换</div>
+</section>
+<nav class="selector" aria-label="切换材质">
+<button class="active" data-phase="0" aria-label="金属" aria-pressed="true"></button>
+<button data-phase="1" aria-label="熔融玻璃" aria-pressed="false"></button>
+<button data-phase="2" aria-label="蓝色晶体" aria-pressed="false"></button>
+</nav>
+<span id="status" class="visually-hidden" aria-live="polite">金属</span>
+</main>
+<script>
+(() => {
+  'use strict';
+  const W=900,H=1200,PITCH=6,COUNT=3,N=W/PITCH;
+  const room=document.getElementById('room'),deck=document.getElementById('deck'),frame=document.getElementById('frame'),card=document.getElementById('card'),canvas=document.getElementById('picture'),hint=document.getElementById('hint'),status=document.getElementById('status');
+  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+  const selection=[...document.querySelectorAll('.selector button')];
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const names=['金属','熔融玻璃','蓝色晶体'];
+  const assets=['assets/phase-1.webp','assets/phase-2.webp','assets/phase-3.webp'];
+  const atlas=document.createElement('canvas');atlas.width=W*COUNT;atlas.height=H;
+  const atx=atlas.getContext('2d',{alpha:false});
+  const ridge=document.createElement('canvas');ridge.width=PITCH;ridge.height=10;
+  const rx=ridge.getContext('2d');
+  function buildRidge(){const g=rx.createLinearGradient(0,0,PITCH,0);g.addColorStop(0,'rgba(4,8,12,.24)');g.addColorStop(.18,'rgba(255,255,255,.09)');g.addColorStop(.43,'rgba(255,255,255,.025)');g.addColorStop(.72,'rgba(20,29,40,.02)');g.addColorStop(1,'rgba(8,12,16,.23)');rx.fillStyle=g;rx.fillRect(0,0,PITCH,10)}
+  buildRidge();
+  let ready=false, firstTime=performance.now(), previous=firstTime;
+  let view=0,target=0,yTilt=0,yTarget=0,angle=0,auto=!reduced.matches,pointerDown=null,manualUntil=firstTime+1800,lastRender=NaN,lastActive=-1;
+  const clamp=(v,a=0,b=2)=>Math.max(a,Math.min(b,v));
+  const smooth=x=>x*x*(3-2*x);
+  function loadImage(url){return new Promise((resolve,reject)=>{let im=new Image;im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Artwork '+url+' not loaded'));im.src=url})}
+  function crop(im){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');let s=Math.max(W/im.width,H/im.height),sw=W/s,sh=H/s;c.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,0,0,W,H);return cv}
+  // Build a physically interlaced three-view print, not a crossfade of three whole images.
+  // Each 6-pixel lenticule has three adjacent 6-pixel samples. A view-angle selects
+  // a window into those samples; fractional positions reveal multiple views through a lens.
+  function interlace(images){const frames=images.map(crop);for(let i=0;i<N;i++)for(let f=0;f<COUNT;f++)atx.drawImage(frames[f],i*PITCH,0,PITCH,H,(i*COUNT+f)*PITCH,0,PITCH,H)}
+  function render(v){
+    for(let i=0;i<N;i++){
+      let parallax=(i/(N-1)-.5)*.23*Math.sin(Math.PI*v/2);
+      let sample=clamp(v+parallax);
+      ctx.drawImage(atlas,(i*COUNT+sample)*PITCH,0,PITCH,H,i*PITCH,0,PITCH,H);
+    }
+    const pat=ctx.createPattern(ridge,'repeat');ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);
+  }
+  function autoPhase(t){let s=((t-firstTime)/1000)%12.0;const seq=[0,1,2,1,0];let seg=Math.min(3,Math.floor(s/3)),f=(s-seg*3)/3;return seq[seg]+(seq[seg+1]-seq[seg])*smooth(clamp((f-.42)/.5,0,1))}
+  function setPicked(i, announce=true){
+    if(i===lastActive)return;lastActive=i;
+    selection.forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j))});
+    if(announce)status.textContent=names[i];
+  }
+  function frameLoop(t){
+    const dt=Math.min(.05,(t-previous)/1000);previous=t;
+    if(auto&&t>manualUntil){target=autoPhase(t);yTarget=.12*Math.sin(t*.0007)}
+    const k=reduced.matches?1:1-Math.exp(-dt*8.2);
+    view+=(target-view)*k;let current=clamp(view);
+    yTilt+=(yTarget-yTilt)*(1-Math.exp(-dt*6));
+    angle+=(current-1-angle)*(1-Math.exp(-dt*7));
+    frame.style.transform=`rotateY(${(angle*18).toFixed(3)}deg) rotateX(${(yTilt*7+3.2).toFixed(3)}deg)`;
+    room.style.setProperty('--warm',Math.max(0,1-Math.abs(current-1)).toFixed(3));
+    room.style.setProperty('--blue',Math.max(0,current-1).toFixed(3));
+    room.style.setProperty('--gx',`${52-angle*24}%`);
+    room.style.setProperty('--gy',`${30+yTilt*18}%`);
+    setPicked(Math.round(current),!auto);
+    if(ready&&(!Number.isFinite(lastRender)||Math.abs(lastRender-current)>.002)){render(current);lastRender=current}
+    requestAnimationFrame(frameLoop);
+  }
+  function hideHint(){hint.classList.add('hide')}
+  function pick(i){target=clamp(i);auto=false;manualUntil=Infinity;yTarget=0;hideHint()}
+  function point(e){const r=card.getBoundingClientRect();target=clamp((e.clientX-r.left)/r.width*2);yTarget=clamp((.5-(e.clientY-r.top)/r.height)*2,-1,1);auto=false;manualUntil=Infinity;hideHint()}
+  deck.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||pointerDown){point(e);if(pointerDown&&Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y)>8)pointerDown.moved=true}});
+  deck.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointerDown={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};deck.setPointerCapture(e.pointerId);if(e.pointerType!=='mouse'){point(e)}hideHint()});
+  deck.addEventListener('pointerup',e=>{if(pointerDown?.id===e.pointerId&&!pointerDown.moved){pick((Math.round(target)+1)%3)}pointerDown=null;});
+  deck.addEventListener('pointercancel',()=>pointerDown=null);
+  selection.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();pick(Number(b.dataset.phase))}));
+  window.addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.key==='ArrowLeft'){e.preventDefault();pick(Math.round(target)-1)}
+    else if(e.key==='ArrowRight'){e.preventDefault();pick(Math.round(target)+1)}
+    else if(['1','2','3'].includes(e.key)){pick(Number(e.key)-1)}
+    else if(e.code==='Space'&&!['BUTTON','INPUT'].includes(document.activeElement.tagName)){e.preventDefault();auto=!auto;manualUntil=0;hideHint()}
+  });
+  reduced.addEventListener('change',e=>{if(e.matches)auto=false});
+  Promise.all(assets.map(loadImage)).then(imgs=>{interlace(imgs);ready=true;render(0);lastRender=0;document.documentElement.dataset.ready='true'}).catch(()=>{document.documentElement.dataset.ready='false';status.textContent='图片未能加载'});
+  requestAnimationFrame(frameLoop);
+  setTimeout(hideHint,7500);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "cannon-es": "^0.20.0",
+    "esbuild": "^0.25.12",
+    "three": "^0.160.1"
+  }
+}
