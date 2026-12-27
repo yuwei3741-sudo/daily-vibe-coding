@@ -35,3 +35,23 @@
 下载对应作品的 `index.html`，用 Chrome、Edge、Safari 等现代浏览器打开。无需安装、网络、框架或额外素材。两件均采用原生 Canvas 2D + JavaScript、程序生成材质及图形，支持鼠标和触摸，兼顾系统减弱动态偏好；没有第三方素材或音频。
 
 已在桌面与 390×780 手机宽度浏览器视图中测试主要交互；未使用实体手机测试。
+
+## 夜间加更 · 动态海报
+
+### 03 · 反相 / INVERSION
+
+[打开源码](03-inversion/index.html) · [创作简介与操作教程](03-inversion/README.md)
+
+![反相：实际渲染](03-inversion/preview.webp)
+
+一条丝网印刷般质感的黑白与朱红纸带，在三维空间持续折叠、翻面。鼠标或触摸改变形态，轻触切换构图；支持暂停及 PNG 导出。
+
+### 04 · 潮汐标本 / Pelagic Nocturne
+
+[打开源码](04-pelagic-nocturne/index.html) · [创作简介与操作教程](04-pelagic-nocturne/README.md)
+
+![潮汐标本：实际渲染](04-pelagic-nocturne/preview.webp)
+
+以深海发光水母为灵感，将它的呼吸、纤维、触须和潮流变成一张细密的动态版画。移动指针或手指拨动触须，点击切换潮向；可暂停并导出喜欢的瞬间。
+
+夜间加更作品均为自包含 HTML，支持触摸和减少动态设置，无需联网或外部素材。

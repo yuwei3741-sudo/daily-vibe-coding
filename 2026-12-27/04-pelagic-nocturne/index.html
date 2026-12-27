@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="潮汐标本 · 一张由光、纤维与流动构成的交互动效海报。">
+<title>潮汐标本 · Pelagic Nocturne</title>
+<style>
+  *{box-sizing:border-box}
+  :root{background:#10151d;color:#a7b9bb;font-family:system-ui,sans-serif;--paper:#0b1733}
+  body{margin:0;overscroll-behavior:none;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#253137 0%,#171f28 42%,#0e151d 100%)}
+  main{display:grid;justify-items:center;gap:14px;width:100%;padding:29px 18px 16px}
+  .frame{position:relative;width:min(calc((100svh - 94px)*.76),680px,calc(100vw - 36px));aspect-ratio:19/25;isolation:isolate;box-shadow:0 22px 55px #0009,0 4px 12px #0008,0 0 1px 1px #74919c3d;background:var(--paper)}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+  canvas:focus-visible{outline:2px solid #bbdbcb;outline-offset:3px}
+  .frame::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px #cedbbb24}
+  .controls{display:flex;align-items:center;justify-content:space-between;width:min(calc((100svh - 94px)*.76),680px,calc(100vw - 36px));gap:12px}
+  .caption{display:flex;align-items:baseline;gap:12px;white-space:nowrap;overflow:hidden;min-width:0}
+  .caption strong{font-size:12px;color:#c8d6d5;font-weight:500;letter-spacing:.11em}
+  .caption span{font-family:Georgia,serif;font-style:italic;font-size:11px;color:#81989d;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+  .actions{display:flex;align-items:center;gap:3px}
+  button{height:35px;width:35px;border:0;background:none;color:#8b9a9e;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  button:hover,button:focus-visible{background:#ffffff11;color:#d5e1d9;outline:none}
+  svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .visually-hidden{position:absolute;clip:rect(0,0,0,0);clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+  @media(max-width:480px){main{padding:16px 14px 12px;gap:9px}.frame,.controls{width:min(calc((100svh - 74px)*.76),calc(100vw - 28px))}.caption span{font-size:10px}}
+  @media(max-height:490px) and (orientation:landscape){main{padding:10px 12px 5px;gap:4px}.frame,.controls{width:min(calc((100svh - 47px)*.76),calc(100vw - 28px))}.controls button{width:30px;height:30px}.caption strong{font-size:10px}.caption span{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="frame"><canvas id="poster" tabindex="0" role="img" aria-label="潮汐标本，幽蓝海面下的发光水母，浮动的触须会随光流展开。点击画面改变潮汐方向。"></canvas></div>
+  <div class="controls">
+    <div class="caption"><strong>潮汐标本</strong><span>Pelagic Nocturne</span></div>
+    <div class="actions">
+      <button id="pause" aria-label="暂停动画" title="暂停 / 播放（空格键）"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+      <button id="save" aria-label="导出海报" title="保存当前海报"><svg viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 15v5h14v-5"/></svg></button>
+    </div>
+  </div>
+  <span class="visually-hidden" id="status" aria-live="polite"></span>
+</main>
+<script>
+(()=>{"use strict";
+const W=760,H=1000,TAU=Math.PI*2,canvas=document.querySelector("#poster"),c=canvas.getContext("2d",{alpha:false});
+const pauseBtn=document.querySelector("#pause"), saveBtn=document.querySelector("#save"),status=document.querySelector("#status");
+let q=Math.min(2,Math.max(1,window.devicePixelRatio||1));canvas.width=W*q;canvas.height=H*q;c.scale(q,q);
+const rand=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+const R=rand(12027), clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),lerp=(a,b,t)=>a+(b-a)*t;
+const paper=document.createElement("canvas");paper.width=W;paper.height=H;
+const pctx=paper.getContext("2d");
+const ink=pctx.createRadialGradient(335,362,32,360,480,660);
+ink.addColorStop(0,"#142b52");ink.addColorStop(.48,"#101d3c");ink.addColorStop(1,"#09152e");pctx.fillStyle=ink;pctx.fillRect(0,0,W,H);
+const iData=pctx.getImageData(0,0,W,H), pix=iData.data;
+for(let i=0;i<pix.length;i+=4){let x=(i/4)%W,y=Math.floor((i/4)/W);let g=(R()-.5)*11+1.1*Math.sin(y*1.43)+.6*Math.sin(x*2.71);pix[i]+=g*.8;pix[i+1]+=g;pix[i+2]+=g*1.25}
+pctx.putImageData(iData,0,0);
+for(let j=0;j<3900;j++){let x=R()*W,y=R()*H; pctx.fillStyle=R()>.55?"rgba(190,225,209,.045)":"rgba(1,10,25,.12)";pctx.fillRect(x,y,.5+R()*.85,.4+R()*.6)}
+// Fine irregular etched plate border, no labels or legends.
+pctx.strokeStyle="rgba(122,158,170,.10)";pctx.lineWidth=.8;pctx.strokeRect(21.5,21.5,W-43,H-43);
+const salt=Array.from({length:235},()=>({x:76+R()*618,y:55+R()*883,r:.22+R()*1.25,l:R(),phase:R()*TAU}));
+const strands=Array.from({length:45},(_,i)=>({a:TAU*i/45+R()*.06,seed:R()*8,len:320+R()*206,side:R(),wave:30+R()*58,phase:R()*TAU,thin:.48+R()*.85,color:R()}));
+const slow=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let paused=slow,frame=0,tm=2.9,last=0,lastPaint=0,mode=0,morph=0,aim={x:0,y:0},ptr={x:0,y:0},press=false;
+function styleColor(t,alpha){const stops=[[61,126,184],[68,187,195],[169,234,207],[234,246,170]];let v=clamp(t,0,.999)*3,i=v|0,f=v-i;let a=stops[i],b=stops[i+1];return "rgba("+Math.round(lerp(a[0],b[0],f))+","+Math.round(lerp(a[1],b[1],f))+","+Math.round(lerp(a[2],b[2],f))+","+alpha.toFixed(3)+")"}
+function geom(t){
+ const breathe=Math.sin(t*.78), swell=1+.033*breathe+.075*morph;
+ return {cx:355+17*Math.sin(t*.29)+ptr.x*16,cy:348+7*Math.sin(t*.59)+ptr.y*11,
+ rx:249*swell,ry:70*(1+.05*breathe),h:231*(1-.025*breathe)+15*morph,ang:-.15+ptr.x*.036+Math.sin(t*.24)*.025,t};
+}
+function bell(r,a,g){
+  const edge=1+.026*Math.cos(7*a+.5)+.014*Math.cos(11*a-g.t*.39),rr=r*edge;
+  let x=g.rx*rr*Math.cos(a)+18*(1-r)*(1-r)+4*Math.sin(a*3+g.t*.85)*r;
+  let y=g.ry*rr*Math.sin(a)-g.h*Math.pow(Math.cos(r*Math.PI*.5),.86)+8*Math.sin(a*3+.9)*r*r;
+  let co=Math.cos(g.ang),si=Math.sin(g.ang);
+  return {x:g.cx+x*co-y*si,y:g.cy+x*si+y*co}
+}
+function line(points,col,w){if(!points.length)return;c.beginPath();c.moveTo(points[0].x,points[0].y);for(let k=1;k<points.length;k++)c.lineTo(points[k].x,points[k].y);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+function arch(r,g,from=0,to=TAU,steps=100){let z=[];for(let i=0;i<=steps;i++)z.push(bell(r,lerp(from,to,i/steps),g));return z}
+function tether(f,s,g){
+ const root=bell(.92+.06*Math.sin(f.seed),f.a,g),v=Math.pow(s,1.15),drift=(1+morph*.14);
+ const taper=Math.sin(Math.PI*s);
+ const direction=(morph-.5)*220;
+ const dx=(70+f.side*150+direction)*v+Math.sin(f.phase+s*6.8+g.t*.34)*f.wave*taper*drift+ptr.x*72*v;
+ const dy=(f.len+24*morph)*s+Math.sin(s*8+f.seed+g.t*.39)*(8+f.side*11)*taper+ptr.y*34*v;
+ return {x:root.x+dx,y:root.y+dy}
+}
+function render(t){
+ const g=geom(t);
+ c.globalAlpha=1;c.globalCompositeOperation="source-over";c.drawImage(paper,0,0);c.lineCap="round";c.lineJoin="round";
+ // Long exposure: suspended microscopic marine snow. Seeded, deliberate sparse field.
+ for(let f of salt){
+  let x=f.x+4*Math.sin(t*.21+f.phase)+9*ptr.x*f.l,y=f.y+5*Math.cos(t*.15+f.phase);
+  let d=Math.hypot((x-375)/1.1,y-480);
+  let al=(.07+.17*f.l)*(1-.35*Math.max(0,1-d/160));
+  c.beginPath();c.fillStyle=styleColor(.20+f.l*.35,al);c.arc(x,y,f.r,0,TAU);c.fill();
+ }
+ // A field of faint narrow print lines gives the object a particular current rather than an arbitrary background.
+ for(let k=0;k<8;k++){
+  let z=[];for(let i=0;i<=72;i++){let u=i/72;z.push({x:66+u*630,y:676+k*23+17*Math.sin(u*TAU+.3*k+t*.04)+12*u*u})}
+  line(z,"rgba(90,148,170,.037)",.6)
+ }
+ // Rear tentacles: individually drawn sinuous minute features.
+ for(let k=0;k<strands.length;k++){
+  const f=strands[k];let z=[];for(let i=0;i<=80;i++)z.push(tether(f,i/80,g));
+  let bright=.30+.42*f.color+.13*Math.sin(f.a);
+  // Separated segments subtly break up as the thread sinks into darkness.
+  for(let j=0;j<5;j++){const subset=z.slice(j*16,j*16+17);let fade=[.42,.72,.62,.38,.18][j]*(.67+f.color*.53);line(subset,styleColor(bright,fade),(f.thin+.16)*(1-.08*j))}
+  if(k%2===0){for(let j=6;j<72;j+=3){let s=j/80;const a=z[j];let r=(.50+f.color*.45)*Math.pow(Math.sin(Math.PI*s),.7);c.fillStyle=styleColor(.62+f.color*.18,.26*(1-s));c.fillRect(a.x-r/2,a.y-r/2,r,r)}}
+ }
+ // Folded oral arms: contours behave like pleated silk.
+ for(let k=0;k<6;k++){
+  const a=k*TAU/6+1.05,root=bell(.37,a,g),len=392+34*Math.sin(k*3.7),shift=16+39*k;
+  for(let rib=0;rib<13;rib++){
+   let u=(rib-6)/6,z=[],col=.41+.31*(.5+.5*Math.sin(rib*1.2+k*2.5));
+   for(let j=0;j<=75;j++){
+    let s=j/75,w=(4+19*Math.sin(Math.PI*s))*Math.pow(1-s,.65),
+    twist=1.6+4.7*s+.5*k+t*.22;
+    let x=root.x+shift*s*s+Math.sin(5.2*s+k*.85+t*.37)*(38+15*morph)*Math.sin(Math.PI*s)+u*w*Math.cos(twist)+ptr.x*48*s;
+    let y=root.y+len*s+u*w*Math.sin(twist)*.65+13*Math.sin(4.5*s+k)*Math.sin(Math.PI*s);
+    z.push({x,y})
+   }
+   for(let seg=0;seg<3;seg++)line(z.slice(seg*25,seg*25+26),styleColor(col+.11,[.32,.47,.21][seg]*(1-Math.abs(u)*.28)),.77)
+  }
+ }
+ // Back hemisphere: deep indigo glaze hides contradictory cap geometry.
+ const rim=arch(1,g,0,TAU,144);
+ c.beginPath();
+ // Sample the bell's outline by taking left/right extremes on each shell ring.
+ let left=[],right=[];
+ for(let r=0;r<=1.00001;r+=.025){let l=arch(r,g,Math.PI-.35,Math.PI+.35,14),rr=arch(r,g,-.35,.35,14);left.push(l.reduce((a,b)=>a.x<b.x?a:b));right.push(rr.reduce((a,b)=>a.x>b.x?a:b))}
+ c.moveTo(left[0].x,left[0].y);for(let i=1;i<left.length;i++)c.lineTo(left[i].x,left[i].y);
+ for(let i=72;i>=0;i--)c.lineTo(rim[i].x,rim[i].y);
+ for(let i=right.length-1;i>=0;i--)c.lineTo(right[i].x,right[i].y);c.closePath();
+ let wash=c.createLinearGradient(g.cx-110,g.cy-g.h,g.cx+80,g.cy+80);
+ wash.addColorStop(0,"rgba(115,185,177,.45)");wash.addColorStop(.28,"rgba(35,115,154,.56)");wash.addColorStop(.7,"rgba(18,74,122,.62)");wash.addColorStop(1,"rgba(16,67,107,.50)");c.fillStyle=wash;c.fill();
+ // Fine concentric engraving: every shell ring forms an elliptical cross section.
+ for(let row=1;row<=48;row++){
+  let r=.028+.972*row/48;let z=arch(r,g,0,TAU,100);
+  let col=.30+.20*Math.sin(r*5.1)+.27*Math.pow(r,1.2);
+  line(z.slice(0,51),styleColor(col,.14+(row%5===0?.13:0)),row%5===0?.82:.42);
+  line(z.slice(50),styleColor(col*.78+.05,.07+(row%4===0?.09:0)),.53);
+ }
+ // Individual radial fibres and halftone texture. Real contours: no sprite, no video.
+ for(let k=0;k<146;k++){
+  const a=TAU*k/146,front=Math.max(0,Math.sin(a)),edge=Math.abs(Math.cos(a)),
+    light=.29+.32*front+.21*Math.pow(.5+.5*Math.cos(a+1.05),2)+.12*edge;
+  let z=[];for(let j=0;j<=57;j++){
+   let r=.014+.986*j/57,twist=.011*Math.sin(r*15+a*7+t*.42)*Math.sin(Math.PI*r);
+   z.push(bell(r,a+twist,g))
+  }
+  line(z,styleColor(light,(.20+.25*front+.13*edge)*(k%3===0?1.22:.75)),k%6===0?.99:.51);
+  for(let j=5;j<57;j+=2){
+   let r=j/57,pt=z[j],h=.5+.5*Math.sin(16*r+5*a+1.6);
+   let rad=(.34+.71*front+.36*edge)*(.5+.52*r)*(.6+.4*h);
+   c.fillStyle=styleColor(light+.13*h,.27+.33*front+.12*edge);
+   c.beginPath();c.arc(pt.x,pt.y,rad,0,TAU);c.fill()
+  }
+ }
+ // The illuminated surface is not a uniform wireframe: waves of finer threads pool as bands of ink.
+ for(let k=0;k<74;k++){
+  let a=1.28+k*.040,phase=k*.25+t*.32,z=[],start=.16+.17*Math.sin(k*.12+.3)**2,finish=.74+.20*Math.sin(k*.10+1)**2;
+  for(let j=0;j<=43;j++){let r=lerp(start,finish,j/43),w=.045*Math.sin(r*TAU+phase)*Math.sin(Math.PI*j/43);z.push(bell(r,a+w,g))}
+  const strength=(.10+.26*Math.pow(.5+.5*Math.sin(k*.25),2))*(.8+.2*Math.sin(phase));
+  line(z,styleColor(.68+.27*Math.pow(.5+.5*Math.cos(k*.15),2),strength),.68+1.12*Math.pow(.5+.5*Math.sin(k*.23),3));
+ }
+ // Fine seam lines around rim. Scalloped edge reads like an engraved textile.
+ for(let k=0;k<7;k++){
+  const r=.94+k*.0096,front=arch(r,g,0,Math.PI,150),rear=arch(r,g,Math.PI,TAU,150);
+  line(rear,styleColor(.52+k*.025,.11+k*.014),.66);
+  line(front,styleColor(.71+k*.036,.29+k*.042),k===6?1.1:.70);
+ }
+ // Rhopalial beads, individual luminous highlights with lithograph-style edges.
+ for(let k=0;k<132;k++){
+  let a=TAU*k/132,front=Math.max(0,Math.sin(a)),p=bell(.998,a,g),r=.45+front*.7;
+  c.fillStyle=styleColor(.65+front*.3,.34+front*.44);c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fill();
+  if(k%6===0){let q=bell(.97,a,g);line([p,q],styleColor(.9,.48+front*.3),.8)}
+ }
+ // Pale ink highlights along the dome ridges, lit from the upper left.
+ for(let k=0;k<23;k++){
+  let a=2.8+k*.084+Math.sin(k*2.6)*.008,z=[];
+  for(let i=0;i<=30;i++){let r=.22+.53*i/30;z.push(bell(r,a+.006*Math.sin(i*.65),g))}
+  line(z,styleColor(.83+.16*Math.sin(k*.41),.33+.23*Math.sin(k*.42)**2),.73)
+ }
+ // Sparse grain breaks clean computer-perfect contours.
+ c.globalAlpha=.12;c.globalCompositeOperation="soft-light";c.drawImage(paper,0,0);c.globalCompositeOperation="source-over";c.globalAlpha=1;
+ frame++;
+}
+function loop(now){if(!last)last=now;let dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused){tm+=dt;let k=1-Math.exp(-dt*4);ptr.x=lerp(ptr.x,aim.x,k);ptr.y=lerp(ptr.y,aim.y,k);morph=lerp(morph,mode,1-Math.exp(-dt*2.5));if(now-lastPaint>=(innerWidth<600?32:25)){render(tm);lastPaint=now}}
+ requestAnimationFrame(loop)
+}
+function toggleCurrent(){mode=1-mode;status.textContent=mode?"逆潮":"顺潮";if(paused){morph=mode;render(tm)}}
+function setPointer(e){let b=canvas.getBoundingClientRect();aim.x=clamp(2*(e.clientX-b.left)/b.width-1,-1,1);aim.y=clamp(2*(e.clientY-b.top)/b.height-1,-1,1);if(paused){ptr={...aim};render(tm)}}
+canvas.addEventListener("pointermove",setPointer);canvas.addEventListener("pointerdown",e=>{press=true;setPointer(e);try{canvas.setPointerCapture(e.pointerId)}catch(err){}});
+canvas.addEventListener("pointerup",e=>{if(press){toggleCurrent();press=false}});canvas.addEventListener("pointercancel",()=>{press=false;aim={x:0,y:0}});
+canvas.addEventListener("pointerleave",()=>{if(!press)aim={x:0,y:0}});
+function updatePause(){pauseBtn.innerHTML=paused?'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7Z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>';pauseBtn.setAttribute("aria-label",paused?"播放动画":"暂停动画");pauseBtn.setAttribute("aria-pressed",String(paused))}
+function togglePause(){paused=!paused;updatePause();status.textContent=paused?"海报已静止":"海报已继续呼吸"}
+pauseBtn.addEventListener("click",togglePause);
+saveBtn.addEventListener("click",()=>{const a=document.createElement("a");a.download="pelagic-nocturne.png";a.href=canvas.toDataURL("image/png");a.click();status.textContent="已生成海报图像"});
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&document.activeElement?.tagName!=="BUTTON"){e.preventDefault();togglePause()}if((e.key==="Enter"||e.key==="c")&&document.activeElement?.tagName!=="BUTTON"){e.preventDefault();toggleCurrent()}});
+updatePause();render(tm);requestAnimationFrame(loop);
+window.__posterQA=()=>({frame,tm,mode,morph,paused,canvasWidth:canvas.width,canvasHeight:canvas.height,aim:{...aim}});
+})();
+</script>
+</body></html>
