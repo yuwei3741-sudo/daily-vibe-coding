@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#bbb5a8">
+<title>晒影 · Sunprint</title>
+<style>
+:root{color-scheme:light;--ink:#41433b;--muted:#777567}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#c6bfb2;user-select:none}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 20% 0%,#e5ded0 0%,transparent 67%),linear-gradient(135deg,#c9c1b4,#b3ad9e);pointer-events:none}
+body:after{content:"";position:fixed;inset:0;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h180v180H0z' opacity='.65'/%3E%3C/svg%3E");mix-blend-mode:multiply;pointer-events:none}
+.workspace{position:relative;height:100%;height:100dvh;display:grid;grid-template-columns:minmax(125px,1fr) minmax(260px,auto) minmax(125px,1fr);align-items:center;justify-items:center;gap:clamp(12px,4vw,50px);padding:24px 32px 82px;isolation:isolate}
+.paper{position:relative;width:min(59vw,calc((100dvh - 110px)*.77647),660px);aspect-ratio:660/850;transform:rotate(-.8deg);border-radius:1px;box-shadow:3px 5px 7px #3f3a3033,8px 15px 26px #3d3a373d,1px 2px 2px #fff4;touch-action:none;cursor:crosshair;background:#eee9d6;transition:transform 1s;outline:none}
+.paper:focus-visible{outline:2px solid #6c7763;outline-offset:7px}canvas{display:block;width:100%;height:100%;border-radius:1px}
+.paper.washing{cursor:wait;transform:rotate(.2deg)}.paper.done{cursor:default}
+.light{position:absolute;width:44%;aspect-ratio:1;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fffbd336 0%,#fff5bc18 50%,transparent 72%);box-shadow:inset 0 0 45px #fff1;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .24s}
+.light.active{opacity:1}.light:after{content:"";position:absolute;inset:46%;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 14px #fff8}
+.left,.right{position:relative;display:flex;align-items:center;flex-direction:column;gap:15px;width:100%;max-width:175px}
+.left{align-self:start;margin-top:min(19vh,160px);padding-left:10px}
+.right{align-self:end;margin-bottom:min(12vh,85px)}
+.envelope{position:relative;width:100%;max-width:138px;aspect-ratio:1.1;background:linear-gradient(135deg,#d6c3a0,#bea685);box-shadow:1px 3px 6px #483d3140;transform:rotate(-9deg);padding:12px}
+.envelope:before,.envelope:after{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(40deg,#d0b891,#e0cda7);clip-path:polygon(0 0,50% 59%,100% 0);filter:drop-shadow(0 1px 1px #0007)}
+.envelope:after{clip-path:polygon(0 0,57% 100%,0 100%);opacity:.6}
+.sample{position:relative;width:76%;aspect-ratio:4/5;background:#efeadb;box-shadow:2px 4px 7px #40382c50;transform:rotate(11deg) translateX(9px);padding:8%;margin-top:-30%}
+.sample svg{width:100%;height:100%;background:#24527d}
+.counter{font-size:11px;letter-spacing:.1em;color:#716c60;font-variant-numeric:tabular-nums;padding-top:7px}
+.dish{width:min(100%,134px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 34%,#f7f6e98f 0%,#e4e4dbb0 52%,#9ca392b9 63%,#f3f1e8ad 72%);border:3px solid #ecece3a0;box-shadow:inset -2px -2px 4px #636e664f,inset 3px 7px 8px #fff7,4px 7px 15px #534f4442;position:relative;transform:rotate(-14deg)}
+.dish:after{content:"";position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle at 29% 20%,#fff5,transparent 28%),radial-gradient(circle at 57% 62%,#637e8e6b,#7393994d 45%,transparent 72%);box-shadow:inset 1px 2px 3px #66716d3d;transition:background 1s}
+.brush{height:clamp(95px,16vh,160px);width:10px;position:absolute;right:6px;top:-85px;border-radius:8px;background:linear-gradient(90deg,#9b7444,#dcc79e 45%,#b68e52);transform-origin:bottom;transform:rotate(31deg);box-shadow:3px 3px 4px #47413730}
+.brush:after{content:"";position:absolute;top:-27px;left:-3px;width:16px;height:38px;border-radius:50% 50% 15% 15%;background:linear-gradient(0deg,#b1ada0 18%,#6c7770 23%,#c4c0b2 28%,#c4c0b2 33%,#867258 34%,#695842 100%)}
+.controls{position:absolute;z-index:2;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#e3ded0b5;padding:6px;border:1px solid #f7f2e4b0;border-radius:27px;box-shadow:0 4px 12px #443d3221,inset 0 1px 1px #fff8;backdrop-filter:blur(12px)}
+button{border:0;min-width:44px;height:44px;padding:0 12px;border-radius:24px;background:none;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--ink);font:500 13px system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+button:hover{background:#f0ebdfb8}button:active{transform:scale(.95)}button:focus-visible{outline:2px solid #657964}
+button:disabled{opacity:.35;cursor:default}button:disabled:active{transform:none}
+button.primary{background:#55634f;color:#fff9ed;padding:0 17px}button.primary:hover{background:#485944}
+button.primary.done{background:#194d76}
+.divider{height:25px;width:1px;background:#b9b3a34d}
+.progress{height:4px;width:55px;background:#a69e8c57;overflow:hidden;border-radius:10px;margin:0 7px}
+.progress i{display:block;width:0;height:100%;background:#6c8164;transition:width .25s}
+.hint{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);font-size:12px;letter-spacing:.12em;color:#716b5c;text-align:center;white-space:nowrap;opacity:1;transition:opacity 1s;pointer-events:none}
+.hint.hidden{opacity:0}
+@media(max-width:760px){.workspace{grid-template-columns:1fr;padding:14px 14px 90px;gap:0}.left,.right{display:none}.paper{width:min(90vw,calc((100dvh - 122px)*.77647),540px)}.controls{gap:2px}.progress{width:40px;margin:0 4px}.hint{bottom:83px}}
+@media(max-height:480px) and (orientation:landscape){.workspace{padding:10px 80px 10px 10px;grid-template-columns:1fr}.left,.right{display:none}.paper{width:calc((100dvh - 20px)*.77647)}.controls{bottom:50%;left:auto;right:8px;transform:translateY(50%);flex-direction:column;border-radius:23px}.divider{height:1px;width:26px}.progress{width:28px;margin:4px}.hint{display:none}button{padding:0;min-width:44px;width:44px}button.primary{padding:0}button span{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="workspace">
+<div class="left" aria-hidden="true"><div class="envelope"></div><div class="sample"><svg viewBox="0 0 100 125"><path d="M54 109Q55 64 45 13M54 88Q21 70 9 58M53 77Q83 54 91 34M50 55Q21 39 16 22M47 44Q68 19 70 6" stroke="#e8edde" stroke-width="2" fill="none"/><path d="M48 50Q21 51 14 23Q32 17 48 50M51 69Q69 39 91 34Q89 62 51 69M54 88Q25 91 9 58Q38 52 54 88M45 29Q61 8 70 6Q76 25 45 29" fill="#e7e9da"/></svg></div></div>
+<div id="paper" class="paper" tabindex="0" aria-label="蓝晒纸，移动或按住鼠标进行曝光，方向键移动光斑，空格曝光">
+<canvas id="art" width="660" height="850"></canvas><div id="light" class="light"></div>
+</div>
+<div class="right" aria-hidden="true"><div class="dish"><i class="brush"></i></div></div>
+<div class="hint" id="hint">移动光斑，让阳光留下痕迹</div>
+<div class="controls" role="group" aria-label="晒影操作">
+<button id="sun" title="曝光" aria-label="曝光"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+<div class="progress" role="progressbar" aria-label="曝光程度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<div class="divider"></div>
+<button id="wash" class="primary" title="冲洗显影" aria-label="冲洗显影"><svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 11 5 15a7 7 0 0014 0c0-4-4-8-7-13zM8 16c0 2 1 3 3 3"/></svg><span>冲洗</span></button>
+<button id="reset" title="新晒纸" aria-label="新晒纸"><svg viewBox="0 0 24 24"><path d="M7 7a8 8 0 1 1-2 8M7 7V2M7 7H2"/></svg></button>
+<button id="save" title="保存蓝晒" aria-label="保存蓝晒" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
+</div>
+</main>
+<script>
+"use strict";
+const W=660,H=850, art=document.querySelector("#art"),ctx=art.getContext("2d"),paper=document.querySelector("#paper"),light=document.querySelector("#light"),hint=document.querySelector("#hint"),wash=document.querySelector("#wash"),save=document.querySelector("#save"),sun=document.querySelector("#sun"),progress=document.querySelector(".progress"),bar=progress.firstElementChild,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rng(seed){return()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
+function canvas(w=W,h=H){let c=document.createElement("canvas");c.width=w;c.height=h;return c}
+const mask=canvas(),m=mask.getContext("2d"),physical=canvas(),p=physical.getContext("2d"),rand=rng(287119);
+const leafPaths=[],veins=[],stems=[],flowers=[];
+function leaf(x,y,angle,l,w,type=0){leafPaths.push({x,y,angle,l,w,type,twist:(rand()-.5)*.18})}
+function curve(x0,y0,cx,cy,x1,y1,t){let q=1-t;return [q*q*x0+2*q*t*cx+t*t*x1,q*q*y0+2*q*t*cy+t*t*y1]}
+function fern(x0,y0,cx,cy,x1,y1,size,n){stems.push([x0,y0,cx,cy,x1,y1,2.3]);for(let i=0;i<n;i++){let t=.13+.83*i/n,[x,y]=curve(x0,y0,cx,cy,x1,y1,t),[xx,yy]=curve(x0,y0,cx,cy,x1,y1,t+.003),a=Math.atan2(yy-y,xx-x),len=size*(.26+.85*Math.sin(Math.PI*t))*(1-.65*t);for(let side of [-1,1]){let aa=a+side*(1.13-.38*t),ll=len*(.9+.14*rand());const ex=x+Math.cos(aa)*ll,ey=y+Math.sin(aa)*ll,cpx=x+Math.cos(aa-.15*side)*ll*.41,cpy=y+Math.sin(aa-.15*side)*ll*.41;stems.push([x,y,cpx,cpy,ex,ey,1.1]);let parts=Math.max(4,Math.floor(ll/15));for(let j=0;j<parts;j++){let u=.15+.8*j/parts,[px,py]=curve(x,y,cpx,cpy,ex,ey,u),[qx,qy]=curve(x,y,cpx,cpy,ex,ey,u+.005),ang=Math.atan2(qy-py,qx-px),l=(ll*.29)*(Math.sin(Math.PI*(.14+u*.8))*.8+.25)*(1-.50*u);for(let s of [-1,1])leaf(px,py,ang+s*(.82+.12*rand()),l*(.9+.2*rand()),l*.34,1)}leaf(ex,ey,aa,Math.max(5,ll*.10),Math.max(2,ll*.035),1)}}leaf(x1,y1,Math.atan2(y1-cy,x1-cx),17,6,1)}
+// Ferns meet at the base, retaining the botanical asymmetry of a real herbarium.
+fern(306,742,172,425,381,113,171,19);
+fern(349,760,425,540,496,198,122,15);
+fern(305,745,201,636,101,366,105,12);
+function euc(x0,y0,cx,cy,x1,y1){stems.push([x0,y0,cx,cy,x1,y1,2.8]);for(let i=0;i<9;i++){let t=.13+i*.096,[x,y]=curve(x0,y0,cx,cy,x1,y1,t),[xx,yy]=curve(x0,y0,cx,cy,x1,y1,t+.004),a=Math.atan2(yy-y,xx-x),l=64*(1-.45*t)*(1+.16*rand());for(let s of [-1,1]){let aa=a+s*(1+.2*rand());leaf(x,y,aa,l*(.9+.2*rand()),l*.36,2)}}leaf(x1,y1,Math.atan2(y1-cy,x1-cx),32,12,2)}
+euc(360,747,503,656,544,400);
+function dried(x0,y0,cx,cy,x1,y1){stems.push([x0,y0,cx,cy,x1,y1,1.3]);for(let i=0;i<6;i++){let t=.18+i*.137,[x,y]=curve(x0,y0,cx,cy,x1,y1,t),[xx,yy]=curve(x0,y0,cx,cy,x1,y1,t+.005),a=Math.atan2(yy-y,xx-x),side=i%2?1:-1,b=a+side*.72,l=37+rand()*27,ex=x+Math.cos(b)*l,ey=y+Math.sin(b)*l;stems.push([x,y,(x+ex)*.5+5,(y+ey)*.5,ex,ey,.85]);flowers.push([ex,ey,3+rand()*4]);leaf(x,y,a-side*.9,25+rand()*7,3.7,0)}flowers.push([x1,y1,7])}
+dried(255,722,108,574,102,245);
+dried(352,758,579,530,555,302);
+function leafShape(c,o){const {l,w,type,twist}=o;c.beginPath();c.moveTo(0,0);if(type===2){c.bezierCurveTo(l*.12,-w*1.15,l*.77,-w*1.15,l,0);c.bezierCurveTo(l*.77,w*1.02,l*.12,w*1.02,0,0)}else if(type===1){c.bezierCurveTo(l*.18,-w*.95,l*.54,-w*.96,l,twist*l);c.bezierCurveTo(l*.75,w*.35,l*.25,w,0,0)}else{c.quadraticCurveTo(l*.45,-w,l,twist*l);c.quadraticCurveTo(l*.48,w,0,0)}c.closePath()}
+function drawPlant(c,real){c.lineCap="round";c.lineJoin="round";for(let s of stems){c.beginPath();c.moveTo(s[0],s[1]);c.quadraticCurveTo(s[2],s[3],s[4],s[5]);c.lineWidth=s[6];c.strokeStyle=real?"#697153":"rgba(0,0,0,.90)";c.stroke()}for(let i=0;i<leafPaths.length;i++){let o=leafPaths[i];c.save();c.translate(o.x,o.y);c.rotate(o.angle);leafShape(c,o);if(real){const grad=c.createLinearGradient(0,-o.w,0,o.w);let dark=o.type===2?"#414f42":"#374a39",bright=o.type===2?"#7c8973":"#83916a";grad.addColorStop(0,bright);grad.addColorStop(.46,dark);grad.addColorStop(.51,"#99a283");grad.addColorStop(.58,"#576a4e");grad.addColorStop(1,dark);c.fillStyle=grad}else c.fillStyle=o.type===2?"rgba(0,0,0,.92)":"rgba(0,0,0,.88)";c.fill();if(real){c.strokeStyle="#263c2d55";c.lineWidth=.35;c.stroke();c.strokeStyle="#d7cfa655";c.lineWidth=Math.min(.7,o.w*.14);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(o.l*.45,0,o.l,o.twist*o.l);c.stroke();if(o.type===2){for(let j=1;j<5;j++){let u=j/6;c.beginPath();c.moveTo(o.l*u,0);c.lineTo(o.l*(u+.15),o.w*.6*Math.sin(Math.PI*u));c.moveTo(o.l*u,0);c.lineTo(o.l*(u+.15),-o.w*.6*Math.sin(Math.PI*u));c.stroke()}}}else{c.globalCompositeOperation="destination-out";c.strokeStyle="rgba(0,0,0,.22)";c.lineWidth=Math.min(1.2,o.w*.16);c.beginPath();c.moveTo(1,0);c.quadraticCurveTo(o.l*.45,0,o.l*.98,o.twist*o.l);c.stroke();if(o.type===2){for(let j=1;j<7;j++){let u=j/8;c.beginPath();c.moveTo(o.l*u,0);c.lineTo(o.l*(u+.12),o.w*.65*Math.sin(Math.PI*u));c.moveTo(o.l*u,0);c.lineTo(o.l*(u+.12),-o.w*.65*Math.sin(Math.PI*u));c.stroke()}}}c.restore()}
+for(let f of flowers){for(let j=0;j<7;j++){let a=j*2*Math.PI/7,r=f[2];c.beginPath();c.ellipse(f[0]+Math.cos(a)*r*.7,f[1]+Math.sin(a)*r*.7,r*.75,r*.40,a,0,Math.PI*2);c.fillStyle=real?"#bcae83":"rgba(0,0,0,.75)";c.fill()}c.beginPath();c.arc(f[0],f[1],f[2]*.42,0,Math.PI*2);c.fillStyle=real?"#6f6851":"#000";c.fill()}}
+drawPlant(m,false);drawPlant(p,true);
+const silhouette=m.getImageData(0,0,W,H).data;
+const noise=new Float32Array(W*H),edge=new Float32Array(W*H),base=new Float32Array(W*H),sr=rng(672908);for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){let grain=(sr()-.5)*12+(sr()-.5)*4;noise[i]=grain;let dx=Math.min(x-39,W-38-x),dy=Math.min(y-42,H-47-y),boundary=Math.min(dx,dy)+2.5*Math.sin(x*.068)+2.2*Math.cos(y*.11)+grain*.33;edge[i]=Math.max(0,Math.min(1,(boundary+2)/5));base[i]=.105+.025*Math.sin(x*.023+y*.008)+.018*Math.sin(y*.038-x*.03)}
+const shadeMap=new Float32Array(W*H),lutA=new Float32Array(1025),lutB=new Float32Array(1025);for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)shadeMap[i]=noise[i]*(.8+.2*edge[i])+2*Math.sin(x*.021+y*.017);for(let i=0;i<=1024;i++){lutA[i]=(i/1024)**.7;lutB[i]=(i/1024)**.66}const GW=110,GH=142,exposure=new Float32Array(GW*GH),out=ctx.createImageData(W,H),data=out.data;let phase="expose",washStart=0,washT=0,px=W*.30,py=H*.30,active=false,held=false,last=0,dirty=true,frame=0,lastInput=0,average=0,serial=27;
+function init(){phase="expose";washT=0;active=false;held=false;average=0;for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=i/GW,y=j/GH;exposure[j*GW+i]=.12+.12*Math.exp(-((x-.2)**2+(y-.16)**2)/.17)}paper.className="paper";wash.disabled=false;wash.className="primary";wash.querySelector("span").textContent="冲洗";sun.disabled=false;save.disabled=true;hint.textContent="移动光斑，让阳光留下痕迹";hint.classList.remove("hidden");light.classList.remove("active");dirty=true}
+init();
+function setPoint(x,y){px=Math.max(0,Math.min(W,x));py=Math.max(0,Math.min(H,y));light.style.left=px/W*100+"%";light.style.top=py/H*100+"%";lastInput=performance.now();active=true;light.classList.add("active");if(phase==="expose")hint.classList.add("hidden")}
+function pointer(e){if(phase!=="expose")return;let r=paper.getBoundingClientRect();setPoint((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);if(e.pointerType!=="mouse"||held)e.preventDefault()}
+paper.addEventListener("pointermove",pointer,{passive:false});
+paper.addEventListener("pointerdown",e=>{if(phase!=="expose")return;held=true;paper.setPointerCapture(e.pointerId);pointer(e);e.preventDefault()});
+paper.addEventListener("pointerup",e=>{held=false;if(e.pointerType!=="mouse"){active=false;light.classList.remove("active")}if(paper.hasPointerCapture(e.pointerId))paper.releasePointerCapture(e.pointerId)});
+paper.addEventListener("pointercancel",()=>{held=false;active=false;light.classList.remove("active")});
+paper.addEventListener("pointerleave",()=>{if(!held){active=false;light.classList.remove("active")}});
+paper.addEventListener("keydown",e=>{if(phase!=="expose")return;const k=e.key,delta=65;if(k.startsWith("Arrow")||k===" "){e.preventDefault();setPoint(px+(k==="ArrowRight"?delta:k==="ArrowLeft"?-delta:0),py+(k==="ArrowDown"?delta:k==="ArrowUp"?-delta:0));if(k===" ")stamp(.19)}});
+sun.addEventListener("click",()=>{if(phase==="expose"){setPoint(px,py);stamp(.30);dirty=true;paper.focus({preventScroll:true})}});
+function stamp(dt){let cx=px/W*GW,cy=py/H*GH,rx=27,ry=27;for(let j=Math.max(0,Math.floor(cy-ry));j<Math.min(GH,cy+ry);j++)for(let i=Math.max(0,Math.floor(cx-rx));i<Math.min(GW,cx+rx);i++){let d=((i-cx)/rx)**2+((j-cy)/ry)**2;if(d<1){let k=j*GW+i,v=(1-d)**1.8;exposure[k]+=Math.min(1,dt*.92)*v*(1-exposure[k])}}dirty=true}
+function lerp(a,b,t){return a+(b-a)*t}
+function render(){let total=0;for(let i=0;i<exposure.length;i++)total+=exposure[i];average=Math.min(100,Math.round(total/exposure.length*100));bar.style.width=average+"%";progress.setAttribute("aria-valuenow",average);
+for(let y=0,i=0;y<H;y++){let gy=y/H*(GH-1),iy=Math.floor(gy),fy=gy-iy,nextY=Math.min(GH-1,iy+1);for(let x=0;x<W;x++,i++){
+ const gx=x/W*(GW-1),ix=Math.floor(gx),fx=gx-ix,nx=Math.min(GW-1,ix+1),a=lerp(exposure[iy*GW+ix],exposure[iy*GW+nx],fx),b=lerp(exposure[nextY*GW+ix],exposure[nextY*GW+nx],fx),e=lerp(a,b,fy),maskAlpha=silhouette[i*4+3]/255,lightDose=Math.min(1,Math.max(0,(e+base[i])*(1-maskAlpha*.96))),s=lutA[(Math.min(1,e+base[i])*1024)|0];
+ const n=noise[i],ink=edge[i],paperR=240+n*.85,paperG=235+n*.83,paperB=215+n*.8;
+ let rr=lerp(208,100,s),gg=lerp(192,113,s),bb=lerp(133,69,s);
+ if(washT>0){const t=Math.min(1,Math.max(0,(washT*1.35-y/H*.30)));const col=lutB[(Math.min(1,lightDose*1.3)*1024)|0];rr=lerp(rr,lerp(232,9,col),t);gg=lerp(gg,lerp(233,55,col),t);bb=lerp(bb,lerp(215,104,col),t)}
+ let shade=shadeMap[i];data[i*4]=lerp(paperR,rr+shade,ink);data[i*4+1]=lerp(paperG,gg+shade,ink);data[i*4+2]=lerp(paperB,bb+shade,ink);data[i*4+3]=255
+}}ctx.putImageData(out,0,0);
+if(washT<.65){ctx.save();ctx.globalAlpha=Math.max(0,1-washT/.65);if(!reduce){ctx.translate(washT*100,-washT*100);ctx.rotate(washT*.035)}ctx.shadowColor="#2b352a66";ctx.shadowBlur=3;ctx.shadowOffsetX=2;ctx.shadowOffsetY=3;ctx.drawImage(physical,0,0);ctx.restore()}
+if(phase==="washing"&&washT<1&&!reduce){const y=H*washT*1.2;let g=ctx.createLinearGradient(0,y-60,0,y+60);g.addColorStop(0,"#d3edf100");g.addColorStop(.48,"#c9e7e34a");g.addColorStop(.55,"#efffff6a");g.addColorStop(1,"#d3edf100");ctx.fillStyle=g;ctx.fillRect(0,Math.max(0,y-60),W,120)}
+dirty=false}
+function loop(now){let dt=Math.min(.10,(now-last)/1000||0);last=now;
+if(phase==="expose"&&active){if(held||now-lastInput<1600){stamp(dt)}else{active=false;light.classList.remove("active")}}
+if(phase==="washing"){washT=reduce?1:Math.min(1,(now-washStart)/2300);dirty=true;if(washT>=1){phase="done";paper.className="paper done";save.disabled=false;wash.disabled=true;hint.textContent="一张属于此刻的蓝晒";hint.classList.remove("hidden");wash.classList.add("done");wash.querySelector("span").textContent="已显影"}}
+if(dirty&&(now-frame>47||phase==="done")){render();frame=now}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+wash.addEventListener("click",()=>{if(phase!=="expose")return;phase="washing";washStart=performance.now();active=false;held=false;wash.disabled=true;sun.disabled=true;paper.className="paper washing";light.classList.remove("active");wash.querySelector("span").textContent="显影中";hint.classList.add("hidden")});
+document.querySelector("#reset").addEventListener("click",()=>{init();serial++;});
+save.addEventListener("click",()=>{if(phase!=="done")return;art.toBlob(b=>{if(!b)return;let u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="sunprint-"+String(serial).padStart(3,"0")+".png";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},"image/png")});
+</script>
+</body></html>
