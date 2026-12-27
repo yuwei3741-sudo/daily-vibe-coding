@@ -184,7 +184,7 @@ function physics(dt){
       q.vx+=(-ux*force-uy*bend+travelX*.033*E)*q.mob*dt;q.vy+=(-uy*force+ux*bend+travelY*.033*E)*q.mob*dt;
     }else if(!active && (Math.abs(q.vx)+Math.abs(q.vy)>.04)){
       // Inertia after release, like a tiny landslide down a granular ridge.
-      q.vy+=.014*dt;q.a+=.002*(q.r-.5)*dt;
+      q.vy+=.022*dt*mag.charge;q.a+=.002*(q.r-.5)*dt*mag.charge;
     }
     const damp=Math.pow(active?.84:.87,dt);q.vx*=damp;q.vy*=damp;
     q.vx=clamp(q.vx,-6,6);q.vy=clamp(q.vy,-6,6);
@@ -244,7 +244,10 @@ canvas.addEventListener('keydown',e=>{
 canvas.addEventListener('blur',()=>{keyHeld=false;requestDraw()});
 document.querySelector('#reset').addEventListener('click',()=>{held=false;keyHeld=false;pointer=-1;canvas.classList.remove('grabbing');initParticles();requestDraw()});
 document.querySelector('#save').addEventListener('click',()=>{
- draw(false);const a=document.createElement('a');a.download='ferrous-sediment-'+Date.now()+'.png';a.href=canvas.toDataURL('image/png');a.click();draw(true);
+ draw(false);
+ const output=document.createElement('canvas');output.width=canvas.width;output.height=canvas.height;
+ output.getContext('2d').drawImage(canvas,0,0);draw(true);
+ output.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ferrous-sediment-'+Date.now()+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
 });
 buildPuck();new ResizeObserver(resize).observe(canvas);resize();
 })();
