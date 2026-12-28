@@ -1,7 +1,8 @@
 import * as T from './three.module.js';
 import {SoftwareRenderer} from './software-renderer.js';
 import {FILTERS,PAPERS,COLORS,paperSpec,renderPhoto} from './film-lab.js';
-import {initWall,stagePrint,archivePending,getPendingPrint,refreshRollButton,saveRoll} from './photo-wall.js?v=cut-20261228';
+import {initWall,stagePrint,archivePending,getPendingPrint,refreshRollButton,saveRoll,wasCut} from './photo-wall.js?v=walls-20261228';
+import {loadWorkspace,storeWorkspace,decodeBlob,canvasBlob} from './progress.js?v=walls-20261228';
 import {shutterClick} from './shutter.js';
 const $=id=>document.getElementById(id), stage=$('stage'), rand=(()=>{let x=28421;return()=>((x=Math.imul(1664525,x)+1013904223|0)>>>0)/4294967296})(); 
 const mobileMedia=matchMedia('(max-width:700px), (max-width:1100px) and (max-height:550px) and (orientation:landscape)');
@@ -66,11 +67,11 @@ const lensGlint=mesh(new T.SphereGeometry(.045,20,12),mat(0x73bb97,.23,.1,{trans
 // Local image development: no upload or remote storage. 
 const W=640,H=454,PH=418,PW=528;
 let format='film',lastPaper='square',paperColor='#f6f1e2',strength=.78;
-let original,selected=0,frames=[],busy=false,active=null,strip=null,cutting=null,pendingMesh=null,toastTimer,sourceName='sample';
+let original,selected=0,frames=[],busy=true,active=null,strip=null,cutting=null,pendingMesh=null,toastTimer,sourceName='sample';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function makePhoto(img,mode=selected,power=strength,paper=format,color=paperColor,scale=1){return renderPhoto(img,mode,power,paper,color,scale)}
-let photos=[],chosenIndex=-1;original=null;
+let photos=[],chosenIndex=-1;original=null;let restoring=true,persistQueue=Promise.resolve(),settingsTimer=0;
 function emptyPreview(){const c=canvas(640,454),g=c.getContext('2d');g.fillStyle='#d4d0c4';g.fillRect(0,0,640,454);g.strokeStyle='#a3a096';g.lineWidth=3;g.strokeRect(180,115,280,224);g.beginPath();g.moveTo(320,175);g.lineTo(320,279);g.moveTo(268,227);g.lineTo(372,227);g.stroke();return c}
 // Film thumbnails are cached so sliding the filter strength never regenerates
 // every imported image. Preserve shelf scroll when the active image changes.
@@ -106,42 +107,42 @@ function refresh(){
  }));
  list.scrollLeft=left;list.scrollTop=top;
 }
-function choosePhoto(i){if(!photos[i])return;chosenIndex=i;original=photos[i].img;refresh();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}}
+function choosePhoto(i){if(!photos[i])return;chosenIndex=i;original=photos[i].img;refresh();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}saveProgress()}
 function deleteSelectedSource(){
  if(busy){toast('请等待出片完成');return}
  if(chosenIndex<0||!photos[chosenIndex])return;
  const index=chosenIndex;
  photos.splice(index,1);
  if(photos.length)choosePhoto(Math.min(index,photos.length-1));
- else {chosenIndex=-1;original=null;refresh();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}}
+ else {chosenIndex=-1;original=null;refresh();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}saveProgress()}
  toast('素材已删除');
  if(!photos.length)$('upload').focus();else $('deleteSource').focus();
 }
 $('deleteSource').onclick=deleteSelectedSource;
 refresh();
 function toast(s){clearTimeout(toastTimer);$('status').textContent=s;$('status').classList.add('show');toastTimer=setTimeout(()=>$('status').classList.remove('show'),2300)}
-function readFile(file){if(!file||!file.type.startsWith('image/'))return toast('请选择图片');if(file.size>35*1024*1024)return toast('请选择 35 MB 以下的照片');const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{photos.push({img,name:file.name});choosePhoto(photos.length-1);if(mobileLayout)requestAnimationFrame(()=>{const list=$('photoList');const b=list.lastElementChild;if(b){list.scrollLeft=Math.max(0,b.offsetLeft+b.offsetWidth-list.clientWidth);list.scrollTop=Math.max(0,b.offsetTop+b.offsetHeight-list.clientHeight)}});URL.revokeObjectURL(url);toast('照片已装入')};img.onerror=()=>{URL.revokeObjectURL(url);toast('无法读取这张照片')};img.src=url}
+function readFile(file){if(restoring)return toast('正在恢复上次进度');if(!file||!file.type.startsWith('image/'))return toast('请选择图片');if(file.size>35*1024*1024)return toast('请选择 35 MB 以下的照片');const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{photos.push({img,name:file.name,blob:file});choosePhoto(photos.length-1);if(mobileLayout)requestAnimationFrame(()=>{const list=$('photoList');const b=list.lastElementChild;if(b){list.scrollLeft=Math.max(0,b.offsetLeft+b.offsetWidth-list.clientWidth);list.scrollTop=Math.max(0,b.offsetTop+b.offsetHeight-list.clientHeight)}});URL.revokeObjectURL(url);toast('照片已装入')};img.onerror=()=>{URL.revokeObjectURL(url);toast('无法读取这张照片')};img.src=url}
 $('upload').onclick=()=>$('input').click();$('input').onchange=e=>{for(const file of e.target.files)readFile(file);e.target.value=''};
 let depth=0;window.addEventListener('dragenter',e=>{e.preventDefault();depth++;document.body.classList.add('drag')});window.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});window.addEventListener('dragleave',e=>{if(--depth<=0){depth=0;document.body.classList.remove('drag')}});window.addEventListener('drop',e=>{e.preventDefault();depth=0;document.body.classList.remove('drag');document.querySelectorAll('.dragging').forEach(b=>b.classList.remove('dragging'));let p=e.dataTransfer.getData('text/plain'),n=e.dataTransfer.getData('application/x-instant-film');if(n!==''||p.startsWith('instant-photo:')){choosePhoto(Number(n!==''?n:p.split(':')[1]));capture()}else if(e.dataTransfer.files.length){for(const file of e.dataTransfer.files)readFile(file)}});
-function setFormat(id){if(busy)return;format=paperSpec(id).id;if(format!=='film')lastPaper=format;syncFormat();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}refresh()}
+function setFormat(id){if(busy)return;format=paperSpec(id).id;if(format!=='film')lastPaper=format;syncFormat();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}refresh();saveProgress()}
 function syncFormat(){renderDirty=true;const film=format==='film';$('formatSwitch').setAttribute('aria-pressed',String(!film));$('formatSwitch').title=film?'切换拍立得相纸':'切换 135 胶卷';$('formatGlyph').innerHTML=film?'<rect x="5" y="4" width="13" height="17" rx="1"/><path d="M8 7h7v9H8zM19 7l2 1v11l-2 1"/>':'<rect x="5" y="3" width="14" height="18" rx="1"/><rect x="7.5" y="5.5" width="9" height="10" rx=".3"/>'; $('paperDot').classList.toggle('paper',!film);$('paperDot').style.background=paperColor; $('colorArea').hidden=film;document.querySelectorAll('.sheetButton').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.format===format))); if(strip)strip.visible=film;if(pendingMesh)pendingMesh.visible=!film;$('pendingSave').hidden=film||!pendingMesh||!pendingMesh.userData.unsaved;syncRollControls()}
 function buildFormatButtons(){$('paperFormats').replaceChildren(...PAPERS.map(p=>{let b=document.createElement('button'),i=document.createElement('i');b.className='sheetButton';b.dataset.format=p.id;b.setAttribute('aria-pressed',String(format===p.id));i.className='sheetIcon '+p.id;b.append(i,document.createTextNode(p.label));b.onclick=()=>setFormat(p.id);return b}))}
-function setColor(c){paperColor=c;$('customColor').value=c;document.querySelectorAll('.colorChip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===c)));syncFormat();updateLabPreview();refresh()}
+function setColor(c){paperColor=c;$('customColor').value=c;document.querySelectorAll('.colorChip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===c)));syncFormat();updateLabPreview();refresh();scheduleProgress()}
 function buildColors(){$('paperColors').replaceChildren(...COLORS.map((c,i)=>{let b=document.createElement('button');b.className='colorChip';b.style.setProperty('--paper',c);b.dataset.color=c;b.title=['暖白','纯白','浅粉','青绿','雾蓝','芥末黄','炭黑','玫瑰红'][i];b.setAttribute('aria-label',b.title+'相纸');b.setAttribute('aria-pressed',String(c===paperColor));b.onclick=()=>setColor(c);return b}))}
-function buildFilterGrid(){$('filterGrid').replaceChildren(...FILTERS.map((f,i)=>{let b=document.createElement('button'),im=new Image(),t=document.createElement('span');b.className='filterTile';b.title=f.name;b.dataset.filter=i;b.setAttribute('aria-label',f.name);b.setAttribute('aria-pressed',String(selected===i));im.alt='';im.src=(original?makePhoto(original,i,.92,'film',paperColor,.21):emptyPreview()).toDataURL('image/jpeg',.87);t.textContent=f.name;b.append(im,t);b.onclick=()=>{selected=i;document.querySelectorAll('.filterTile').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.filter)===i)));updateLabPreview();refresh()};return b}))}
+function buildFilterGrid(){$('filterGrid').replaceChildren(...FILTERS.map((f,i)=>{let b=document.createElement('button'),im=new Image(),t=document.createElement('span');b.className='filterTile';b.title=f.name;b.dataset.filter=i;b.setAttribute('aria-label',f.name);b.setAttribute('aria-pressed',String(selected===i));im.alt='';im.src=(original?makePhoto(original,i,.92,'film',paperColor,.21):emptyPreview()).toDataURL('image/jpeg',.87);t.textContent=f.name;b.append(im,t);b.onclick=()=>{selected=i;document.querySelectorAll('.filterTile').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.filter)===i)));updateLabPreview();refresh();saveProgress()};return b}))}
 let previewJob=0;
 function updateLabPreview(){cancelAnimationFrame(previewJob);previewJob=requestAnimationFrame(()=>{if($('lab').hidden)return;$('labPhoto').src=(original?makePhoto(original,selected,strength,format,paperColor,.78):emptyPreview()).toDataURL('image/png');$('strengthValue').textContent=Math.round(strength*100)+'%';$('strength').value=Math.round(strength*100)})}
 function openLab(){if(busy)return;$('lab').hidden=false;buildFilterGrid();syncFormat();updateLabPreview();$('labClose').focus()}
 function closeLab(){$('lab').hidden=true;refresh();$('labOpen').focus()}
 buildFormatButtons();buildColors();syncFormat();
 $('labOpen').onclick=openLab;$('labClose').onclick=closeLab;$('lab').onclick=e=>{if(e.target===$('lab'))closeLab()};$('formatSwitch').onclick=()=>{if(!busy)setFormat(format==='film'?lastPaper:'film')};
-$('strength').oninput=e=>{strength=Number(e.target.value)/100;$('strengthValue').textContent=e.target.value+'%';updateLabPreview()};$('strength').onchange=refresh;$('customColor').oninput=e=>setColor(e.target.value);
+$('strength').oninput=e=>{strength=Number(e.target.value)/100;$('strengthValue').textContent=e.target.value+'%';updateLabPreview();scheduleProgress()};$('strength').onchange=()=>{refresh();saveProgress()};$('customColor').oninput=e=>setColor(e.target.value);$('customColor').onchange=saveProgress;
 initWall({empty:()=>{setFormat(lastPaper);openLab()},toast});
-$('reset').onclick=()=>{targetYaw=-.08;targetPitch=0};$('shell').onclick=()=>{transparent=!transparent;$('shell').setAttribute('aria-pressed',transparent);};
+$('reset').onclick=()=>{targetYaw=-.08;targetPitch=0;saveProgress()};$('shell').onclick=()=>{transparent=!transparent;$('shell').setAttribute('aria-pressed',transparent);saveProgress()};
 const ray=new T.Raycaster(),pointer=new T.Vector2();
 stage.addEventListener('pointerdown',e=>{held=true;lastX=e.clientX;lastY=e.clientY;dragged=0;stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!held)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;dragged+=Math.abs(dx)+Math.abs(dy);targetYaw+=dx*.009;targetPitch=T.MathUtils.clamp(targetPitch+dy*.006,-.45,.40);lastX=e.clientX;lastY=e.clientY});
-stage.addEventListener('pointerup',e=>{held=false;if(dragged<7&&!busy){const r=stage.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObject(shutter);if(hits.length)capture()}});stage.addEventListener('pointercancel',()=>held=false);stage.addEventListener('dblclick',()=>{targetYaw=-.08;targetPitch=0});
+stage.addEventListener('pointerup',e=>{held=false;saveProgress();if(dragged<7&&!busy){const r=stage.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObject(shutter);if(hits.length)capture()}});stage.addEventListener('pointercancel',()=>held=false);stage.addEventListener('dblclick',()=>{targetYaw=-.08;targetPitch=0;saveProgress()});
 const path=new T.CatmullRomCurve3([new T.Vector3(0,2.8,.36),new T.Vector3(0,2.15,.36),new T.Vector3(0,1.86,.36),new T.Vector3(0,1.27,.30),new T.Vector3(0,.85,.50),new T.Vector3(0,.55,.94),new T.Vector3(0,.31,1.23),new T.Vector3(0,.18,1.47),new T.Vector3(0,-.32,1.56),new T.Vector3(0,-1.1,1.57)]);
 const length=path.getLength(),cardLen=1.54*H/W,cardW=1.54;
 // The material travels along one curved guide. s=0 is the slot lip.
@@ -167,16 +168,51 @@ async function capture(){if(busy||!$('lab').hidden||!$('wall').hidden||$('galler
  setStripStart(o,-feedLen,amount);if(reduced){setStripStart(o,0,amount);finishFrame()}
 }
 async function finishFrame(){if(!active)return;const current=active,{o,styled,paper,format:shotFormat,color}=current;active=null;renderDirty=true;o.userData.staticFilm=true;
- if(paper){pendingMesh=o;pendingMesh.userData.unsaved=true;syncFormat();try{await stagePrint(styled,shotFormat,color);toast('相纸已出片，下一张自动收藏')}catch(e){console.warn('Stage print failed',e);toast('相纸保存失败，请重试')}}else{frames.push(styled);strip=o;$('view').disabled=false;$('save').disabled=false}
+ if(paper){pendingMesh=o;pendingMesh.userData.unsaved=true;syncFormat();try{await stagePrint(styled,shotFormat,color);toast('相纸已出片，下一张自动收藏')}catch(e){console.warn('Stage print failed',e);toast('相纸保存失败，请重试')}}else{frames.push(styled);strip=o;await saveProgress();$('view').disabled=false;$('save').disabled=false}
  busy=false;$('take').disabled=false;syncFormat()}
 function removePendingMesh(){if(!pendingMesh)return;rig.remove(pendingMesh);pendingMesh.geometry.dispose();pendingMesh.material.map.dispose();pendingMesh.material.dispose();pendingMesh=null;renderDirty=true;syncFormat()}
 function displayPendingMesh(c,kind){removePendingMesh();const width=kind==='mini'?1.10:kind==='wide'?1.79:1.49,h=width*c.height/c.width;pendingMesh=filmMesh(texture(c),width,32);pendingMesh.userData.unsaved=true;setStripStart(pendingMesh,0,h);pendingMesh.userData.staticFilm=true;renderDirty=true;syncFormat()}
 $('pendingSave').onclick=async()=>{if(busy)return;busy=true;try{if(await archivePending()){if(pendingMesh)pendingMesh.userData.unsaved=false;syncFormat();toast('已加入收藏夹')}}catch(e){toast('收藏失败，请重试')}finally{busy=false;syncRollControls()}};
-getPendingPrint().then(r=>{if(!r||busy)return;const image=new Image();image.onload=()=>{if(busy||pendingMesh)return;setFormat(r.format);const c=canvas(image.naturalWidth,image.naturalHeight);c.getContext('2d').drawImage(image,0,0);displayPendingMesh(c,r.format)};image.src=r.url}).catch(()=>{});
+
 function fullRoll(){let c=canvas(W,H*frames.length),g=c.getContext('2d');[...frames].reverse().forEach((f,i)=>g.drawImage(f,0,H*i));return c}
 const newRollSession=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random();
 let rollSession=newRollSession();
 function rollId(){return 'film-'+rollSession+'-'+frames.length}
+// Capture the exact snapshot at invocation; queued writes finish in order.
+// Canvas blobs are memoised, so changing a filter doesn't re-encode old frames.
+function saveProgress(){
+ if(restoring)return Promise.resolve(false);
+ clearTimeout(settingsTimer);
+ const state={photos:photos.map(p=>({name:p.name,blob:p.blob})),chosenIndex,selected,format,lastPaper,paperColor,strength,rollSession,targetYaw,targetPitch,transparent},captured=frames.slice();
+ persistQueue=persistQueue.catch(()=>false).then(async()=>{try{state.frames=await Promise.all(captured.map(canvasBlob));await storeWorkspace(state);return true}catch(e){console.warn('Workspace autosave failed',e);toast('自动保存失败，请检查浏览器存储');return false}});
+ return persistQueue;
+}
+function scheduleProgress(){if(!restoring){clearTimeout(settingsTimer);settingsTimer=setTimeout(saveProgress,180)}}
+async function restoreProgress(){
+ $('take').disabled=true;$('upload').disabled=true;syncRollControls();
+ let saved=null;
+ try{
+  saved=await loadWorkspace();
+  if(saved){
+   const restored=await Promise.all((saved.photos||[]).map(async p=>{try{return {...p,img:await decodeBlob(p.blob)}}catch(e){return null}}));
+   const selectedItem=restored[saved.chosenIndex];photos=restored.filter(Boolean);chosenIndex=selectedItem?photos.indexOf(selectedItem):photos.length?0:-1;original=chosenIndex>=0?photos[chosenIndex].img:null;
+   selected=Math.max(0,Math.min(FILTERS.length-1,Number(saved.selected)||0));format=paperSpec(saved.format||'film').id;lastPaper=paperSpec(saved.lastPaper||'square').id;if(lastPaper==='film')lastPaper='square';paperColor=/^#[0-9a-f]{6}$/i.test(saved.paperColor||'')?saved.paperColor:'#f6f1e2';strength=Number.isFinite(saved.strength)?Math.max(0,Math.min(1,saved.strength)):.78;
+   rollSession=typeof saved.rollSession==='string'?saved.rollSession:newRollSession();
+   if(saved.frames?.length&&!(await wasCut('film-'+rollSession+'-'+saved.frames.length))){
+    frames=(await Promise.all(saved.frames.map(async b=>{try{const im=await decodeBlob(b),c=canvas(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);c._workspaceBlob=b;return c}catch(e){return null}}))).filter(Boolean);
+    if(frames.length){const c=stripCanvas(),amount=cardLen*c.height/H;strip=filmMesh(texture(c),cardW,Math.max(30,Math.ceil(amount*20)));setStripStart(strip,0,amount);strip.userData.staticFilm=true}
+   }else if(saved.frames?.length){rollSession=newRollSession()}
+   if(Number.isFinite(saved.targetYaw))yaw=targetYaw=saved.targetYaw;
+   if(Number.isFinite(saved.targetPitch))pitch=targetPitch=saved.targetPitch;
+   transparent=Boolean(saved.transparent);$('shell').setAttribute('aria-pressed',String(transparent));$('customColor').value=paperColor;buildColors();
+  }
+  const r=await getPendingPrint();
+  if(r&&!pendingMesh){const im=await decodeBlob(r.blob),c=canvas(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);if(!saved){format=r.format;lastPaper=r.format;paperColor=r.color||paperColor}displayPendingMesh(c,r.format)}
+ }catch(e){console.warn('Workspace restore failed',e);toast('恢复进度失败，请检查浏览器存储')}
+ finally{restoring=false;busy=false;$('take').disabled=false;$('upload').disabled=false;refresh();syncFormat();renderDirty=true}
+}
+window.addEventListener('pagehide',()=>{if(settingsTimer)saveProgress()});
+
 function syncRollControls(){
  const has=frames.length>0,film=format==='film';
  $('cutRoll').hidden=!film;$('cutRoll').disabled=busy||!has;
@@ -190,10 +226,10 @@ $('galleryFavorite').onclick=async()=>{
  catch(e){toast('胶卷收藏失败，请重试')}
  finally{busy=false;$('take').disabled=false;syncRollControls()}
 };
-function finishCut(){
+async function finishCut(){
  if(cutting){disposeFilm(cutting.o);cutting=null}
  if(strip){disposeFilm(strip);strip=null}
- frames=[];rollSession=newRollSession();busy=false;$('take').disabled=false;syncFormat();renderDirty=true;toast('胶卷已剪断并收藏，可继续拍摄');
+ frames=[];rollSession=newRollSession();await saveProgress();busy=false;$('take').disabled=false;syncFormat();renderDirty=true;toast('胶卷已剪断并收藏，可继续拍摄');
 }
 async function cutRoll(){
  if(busy||!frames.length)return;
@@ -201,7 +237,7 @@ async function cutRoll(){
  try{
   // Persist every developed frame before clearing the camera. A failed save
   // must leave the original continuous roll intact.
-  await saveRoll(await rollBlob(),rollId(),frames.length,null,{requirePersistence:true,quiet:true});
+  await saveRoll(await rollBlob(),rollId(),frames.length,null,{requirePersistence:true,quiet:true,markCut:true});
   if($('gallery').classList.contains('open'))closeGallery();
   if(strip&&format==='film'&&!reduced){cutting={start:performance.now(),o:strip};strip=null;cutting.o.material.transparent=true;renderDirty=true;}
   else finishCut();
@@ -213,7 +249,7 @@ $('take').onclick=capture;$('save').onclick=download;$('gallerySave').onclick=do
 function openGallery(){if(!frames.length)return;$('roll').replaceChildren(...[...frames].reverse().map((c,i)=>{let img=new Image();img.src=c.toDataURL('image/jpeg',.94);img.alt='照片 '+(i+1);return img}));$('gallery').classList.add('open');$('roll').scrollTop=0;syncRollControls();refreshRollButton($('galleryFavorite'),rollId());$('close').focus()}
 function closeGallery(){$('gallery').classList.remove('open');$('view').focus()}
 $('view').onclick=openGallery;$('close').onclick=closeGallery;$('gallery').onclick=e=>{if(e.target===$('gallery'))closeGallery()};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lab').hidden)closeLab();else if(e.key==='Escape'&&$('gallery').classList.contains('open'))closeGallery();else if(e.code==='Space'&&(e.target===document.body||e.target===stage)&&!$('gallery').classList.contains('open')&&$('lab').hidden&&$('wall').hidden){e.preventDefault();capture()}else if(e.key==='ArrowLeft')targetYaw-=.22;else if(e.key==='ArrowRight')targetYaw+=.22;});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lab').hidden)closeLab();else if(e.key==='Escape'&&$('gallery').classList.contains('open'))closeGallery();else if(e.code==='Space'&&(e.target===document.body||e.target===stage)&&!$('gallery').classList.contains('open')&&$('lab').hidden&&$('wall').hidden){e.preventDefault();capture()}else if(e.key==='ArrowLeft'){targetYaw-=.22;saveProgress()}else if(e.key==='ArrowRight'){targetYaw+=.22;saveProgress()}});
 function resize(){
  const next=mobileMedia.matches,changed=next!==mobileLayout;mobileLayout=next;
  const rect=stage.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height),aspect=w/h;
@@ -224,6 +260,7 @@ function resize(){
 }
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
 resize();
+restoreProgress();
 
 let cameraY=.67,lastFrame=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(.001,(now-(lastFrame||now-16))/1000));lastFrame=now;let shown=format==='film'?Math.min(frames.length+(active?1:0),3):(active||pendingMesh?1:0),zoomGoal=shown===0?1:shown===1?.91:shown===2?.82:.70;let targetY=.67-shown*.39;const ease=1-Math.exp(-dt*7.5);cameraY+=(targetY-cameraY)*ease;camera.position.y=2.4+(cameraY-.67);camera.lookAt(0,cameraY,.1);if(Math.abs(camera.zoom-zoomGoal)>.002){camera.zoom+=(zoomGoal-camera.zoom)*ease;camera.updateProjectionMatrix();}yaw+=(targetYaw-yaw)*ease;pitch+=(targetPitch-pitch)*ease;rig.rotation.set(pitch,yaw,0);frontPCB.material.opacity+=((transparent?.18:active?.36:1)-frontPCB.material.opacity)*ease;frontPCB.material.depthWrite=frontPCB.material.opacity>.96;shellM.opacity+=((transparent?.09:active?.24:.42)-shellM.opacity)*ease;
