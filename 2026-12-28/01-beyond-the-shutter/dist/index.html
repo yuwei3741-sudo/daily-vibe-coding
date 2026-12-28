@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1c19">
+<meta name="description" content="窗外 · 一扇可拉动的百叶窗，通向深夜的雨巷。">
+<title>窗外 · Beyond the Shutter</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--brass:#b5a078;--warm:#382a1d;--pull:0px}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#171916;color:#b0a38e}
+body{display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse at 28% 16%,#4a4537 0,#24251f 29%,#131713 77%);}
+body::before{position:absolute;inset:0;content:"";pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='136'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.51' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");mix-blend-mode:soft-light;opacity:.24}
+.exhibition{position:relative;width:min(84vw,1160px);height:min(79vh,750px);height:min(79dvh,750px);padding:clamp(12px,2.1vw,28px);padding-right:clamp(43px,5vw,71px);border-radius:5px;background:linear-gradient(135deg,#715e43 0%,#463a2a 6%,#7d6448 34%,#514132 71%,#34291e 100%);box-shadow:0 38px 65px #080a08b0,0 9px 11px #0709079c,0 0 0 1px #946f4a75, inset 1px 1px 2px #d7ad7950,inset -2px -3px 8px #100d08b8;transform:translateZ(0)}
+.exhibition::before{position:absolute;content:"";inset:0;border-radius:5px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.055 .4' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:soft-light;opacity:.2}
+.aperture{position:relative;width:100%;height:100%;overflow:hidden;border-radius:1px;isolation:isolate;background:#172022;box-shadow:0 0 0 2px #281b11, 0 0 0 5px #86705255,0 4px 13px #080503d7}
+.scene{position:absolute;inset:0;overflow:hidden;transform:scale(1.015);background-image:url('rain-alley.webp');background-size:cover;background-position:50% 52%;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.scene::before{position:absolute;inset:0;content:"";background:linear-gradient(155deg,#e8d1a10d,transparent 40%,#e0e8d107 65%,#04232326),radial-gradient(ellipse at center,transparent 46%,#04100a5c 100%);mix-blend-mode:normal}
+.rain{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5;mix-blend-mode:screen}.glass{position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 15px 8px #0d17195c,inset 0 4px 12px #0a0f0b80;background:linear-gradient(112deg,transparent 9%,#e0d4bb08 11%,transparent 30%,transparent 61%,#c9dfdf05 62%,transparent 67%);}
+.blind{position:absolute;inset:0;perspective:1300px;z-index:3;overflow:hidden;pointer-events:none;isolation:isolate}
+.slat{position:absolute;left:-3px;right:-3px;transform-origin:50% 50%;transform-style:preserve-3d;backface-visibility:visible;will-change:transform}
+.face,.back{position:absolute;inset:0;border-radius:1.7px;overflow:hidden;backface-visibility:hidden;box-shadow:0 2px 3px #040302b0;transform:translateZ(1px);}
+.face{background-color:#80674f;background-image:linear-gradient(180deg,#d1b98d45 0%,#8a705447 5%,#24190b0e 27%,transparent 61%,#2012084b 93%,#c3a47b66 96%,#130e06c1 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='450' height='65'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .26' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");background-blend-mode:normal,soft-light}
+.face::after{content:"";position:absolute;inset:0;box-shadow:inset 0 1px 1px #f5dfb655,inset 0 -1px 1px #130d06b5;background:linear-gradient(90deg,#2117088f,transparent 7%,#eec59415 53%,transparent 87%,#3a2718a2);}
+.back{transform:rotateX(180deg) translateZ(.6px);background:linear-gradient(180deg,#65503a,#806950 42%,#38291c);box-shadow:0 2px 2px #000, inset 0 1px 1px #e3c28f36}
+.shade{position:absolute;inset:0;background:linear-gradient(0deg,#1f160b4d,#37270c09);pointer-events:none}
+.blind__cords{position:absolute;inset:0;z-index:100;pointer-events:none;overflow:hidden;filter:drop-shadow(1px 0 1px #100b0570)}
+.blind__cords i{position:absolute;height:100%;width:3px;background:repeating-linear-gradient(45deg,#625545 0,#b1a08b 2px,#84715b 4px);box-shadow:1px 0 1px #0f0d08a2}
+.blind__cords i:first-child{left:22%}.blind__cords i:last-child{right:22%}
+.blind__stack{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(#2c2116 0 1px,#af8d62 1px 2px,#6d5339 2px 3px);z-index:99;box-shadow:0 5px 7px #0808048c;pointer-events:none;will-change:transform;}
+.bottomrail{position:absolute;left:-2px;right:-2px;height:9px;top:0;z-index:102;background:linear-gradient(#af8e62 1%,#6b5136 25%,#3e2b1a 94%);border-radius:2px;box-shadow:0 4px 6px #050403b0;pointer-events:none}
+.toprail{position:absolute;inset:0 0 auto;height:16px;z-index:120;background:linear-gradient(#a6885e,#59442c 14%,#6a5033 62%,#392816 83%,#24180f);box-shadow:0 7px 16px #0b070869}
+.toprail::before,.toprail::after{content:"";position:absolute;top:6px;width:4px;height:4px;background:radial-gradient(circle at 40% 30%,#e2c698,#766246 68%,#322417);border-radius:50%;box-shadow:0 1px 2px #241b12}.toprail::before{left:10px}.toprail::after{right:10px}
+.rebate{position:absolute;inset:0;z-index:125;pointer-events:none;box-shadow:inset 0 0 0 1px #ceae7f5c,inset 0 0 14px #090805ba;}
+.cord-track{position:absolute;top:5.5%;bottom:6%;right:clamp(1px,.8vw,12px);width:clamp(36px,4vw,48px);z-index:140;display:grid;justify-items:center;--pull:0px}
+.guide{position:absolute;top:0;width:18px;height:12px;border-radius:2px 2px 5px 5px;box-shadow:0 2px 4px #100a05c2;background:linear-gradient(90deg,#3b2c1c,#b19b71 30%,#927748 60%,#4c3821);border:1px solid #8e744f}
+.drop{position:absolute;top:9px;height:calc(66px + var(--pull));width:3.5px;background:repeating-linear-gradient(28deg,#7e7158 0 1px,#c6b69a 1px 2.5px,#665b42 2.5px 4px);box-shadow:1px 1px 3px #1f170ca0;pointer-events:none;}
+.handle{position:absolute;top:58px;width:43px;height:66px;display:grid;place-items:center;touch-action:none;cursor:ns-resize;padding:0;margin:0;border:0;background:none;outline:none;-webkit-tap-highlight-color:transparent;will-change:transform}
+.handle:focus-visible{outline:1px dashed #efdfba;border-radius:22px;outline-offset:3px}
+.grip{position:relative;width:18px;height:38px;border-radius:12px 12px 7px 7px;background:linear-gradient(90deg,#3b2b1b,#8d6c40 19%,#c4a777 42%,#a18250 60%,#584321 92%);box-shadow:0 4px 8px #1b100aba,inset 1px 0 1px #d8c7a34d,inset -1px 0 2px #1d1307;transition:filter .2s,scale .2s;}
+.grip::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:5px;border-radius:50%;background:#30271b;box-shadow:0 -1px 1px #e5cd9d67;}
+.grip::after{content:"";position:absolute;left:1px;right:1px;bottom:4px;height:10px;border-radius:0 0 5px 5px;border-top:1px solid #26180891;border-bottom:1px solid #f0d5a329;background:repeating-linear-gradient(#5a451d40 0px,#5a451d40 1px,transparent 1px,transparent 3px)}
+.handle:hover .grip,.handle:focus-visible .grip{filter:brightness(1.19);scale:1.08}
+.handle.is-held .grip{scale:1.04}
+.lower{position:absolute;bottom:1.2%;right:12px;left:0;text-align:center;pointer-events:none;}
+.dot{position:absolute;width:4px;height:4px;bottom:4px;left:calc(50% - 2px);border-radius:50%;background:#b8976c69;box-shadow:0 0 6px #d4ae7a28}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.wall-light{position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 48% 53%,#4c786b30 0,transparent 71%);transition:opacity .2s}
+@media (max-width:700px) and (orientation:portrait){.exhibition{width:93vw;height:73vh;height:73dvh;padding:12px;padding-right:43px;}.cord-track{right:1px;top:4.5%;bottom:5%}.scene{background-position:51% 50%}.toprail{height:12px}.handle{width:39px}.exhibition::before{opacity:.28}}
+@media (orientation:landscape) and (max-height:480px){.exhibition{width:86vw;height:89vh;height:89dvh;padding:10px;padding-right:43px}.cord-track{top:3%;bottom:2%;right:1px}.handle{top:35px;height:52px}.drop{height:calc(44px + var(--pull))}.grip{height:32px}.toprail{height:11px}}
+@media (prefers-reduced-motion:reduce){.scene,.grip,.wall-light{transition:none}}
+</style>
+</head>
+<body>
+<div class="wall-light" aria-hidden="true"></div>
+<main class="exhibition" aria-label="窗外 · 一扇木质百叶窗">
+  <div class="aperture">
+    <div class="scene" aria-hidden="true"></div>
+    <canvas class="rain" aria-hidden="true"></canvas><div class="glass" aria-hidden="true"></div>
+    <div class="blind" id="blind" aria-hidden="true"></div>
+    <div class="toprail"></div>
+    <div class="rebate"></div>
+  </div>
+  <div class="cord-track" id="track">
+     <div class="guide"></div><div class="drop"></div>
+     <button class="handle" id="handle" role="slider" aria-label="百叶窗拉绳，下拉打开，上推关闭。也可点击切换。" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="关闭"><span class="grip"></span></button>
+     <div class="lower"><div class="dot"></div></div>
+  </div>
+  <span class="sr-only">使用鼠标或触摸拖动右侧拉绳；下拉打开、上推关闭，可点击切换。键盘方向键、Home、End、空格也可控制。打开后可见原创夜景。</span>
+</main>
+<script>
+/* Adapted from Codrops LocationBlinds, MIT — https://github.com/codrops/LocationBlinds
+   upstream commit da3322eed31e244e5268449294a3f26fec0c792e.
+   Reworked geometry, surfaces, pointer handling & scene; no upstream assets. */
+const frame=document.querySelector('.aperture'), blind=document.querySelector('#blind'), handle=document.querySelector('#handle'), track=document.querySelector('#track'), scene=document.querySelector('.scene'), light=document.querySelector('.wall-light');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b));
+const div=(cn)=>{const e=document.createElement('div');e.className=cn;return e};
+let count=0,tall=0,slats=[],stack,cords,rail,height=0,turn=0,lift=0,wanted=0,at=0,velocity=0,held=false,origin=0,from=0,pointerId,started=0,moved=false,last=0,raf=0;
+const STACKED=2, OPEN=87, FIRST=17,LAST=8,LIFT=11,PACE=8;
+function pullLength(){return Math.max(65,track.clientHeight-handle.offsetTop-handle.offsetHeight-12)}
+function build(){
+  height=frame.clientHeight;
+  count=Math.max(10,Math.round(height/31));
+  tall=Math.ceil(height/count);
+  let old=slats.map(s=>s.turn);
+  cords=div('blind__cords');cords.innerHTML='<i></i><i></i>';
+  stack=div('blind__stack');rail=div('bottomrail');
+  slats=Array.from({length:count},(_,i)=>{
+    const slat=div('slat'),face=div('face'),back=div('back'),shade=div('shade');
+    slat.style.top=i*tall+'px'; slat.style.height=(tall+1)+'px';
+    face.style.backgroundPosition=`0 0,${(i*107)%333}px ${(i*19)%89}px`;
+    face.style.backgroundColor=`hsl(${31+(i%5)-2} 27% ${36+(i%4)*1.35}%)`;
+    face.append(shade);slat.append(face,back);
+    return {slat,face,back,shade,top:i*tall,turn:old[i]??turn,speed:FIRST+(LAST-FIRST)*(i/count)};
+  });
+  blind.replaceChildren(...slats.map(s=>s.slat),stack,cords,rail);
+  draw(); schedule();
+}
+function setWanted(v){wanted=clamp(v); const p=Math.round(wanted*100);handle.setAttribute('aria-valuenow',p);handle.setAttribute('aria-valuetext',p===100?'开启':p===0?'关闭':p+'%');schedule()}
+function draw(){
+  const lastSlat=slats.length-1;
+  const lowest=lastSlat*tall*(1-lift)+(lastSlat*STACKED-tall*.3)*lift;
+  const pile=slats.filter(({top},i)=>lowest-(lastSlat-i)*STACKED<top).length;
+  cords.style.height=Math.max(0,lowest+tall*.55)+'px';
+  stack.style.height=(pile*STACKED)+'px';
+  stack.style.opacity=pile?1:0;
+  stack.style.transform=`translateY(${lowest+tall*.5-(pile-1)*STACKED-1}px)`;
+  rail.style.transform=`translateY(${Math.max(0,lowest+tall-4)}px)`;
+  slats.forEach(({slat,shade,back,turn,top},i)=>{
+    const angle=turn*OPEN, tilt=angle*Math.PI/180, y=Math.min(top,lowest-(lastSlat-i)*STACKED);
+    slat.style.transform=`translateY(${y-top}px) rotateX(${angle}deg)`;
+    slat.style.zIndex=angle<.2?slats.length-i:y+tall/2>height/2?slats.length*2-i:i;
+    shade.style.opacity=Math.sin(tilt);
+    back.style.visibility=Math.sin(tilt)*(height/2-y-tall/2)>Math.cos(tilt)*1300?'visible':'hidden';
+  });
+  const py=at*pullLength(); handle.style.transform=`translateY(${py}px)`;track.style.setProperty('--pull',py+'px');
+  light.style.opacity=(.08+.88*at).toFixed(3);if(at>.08)startRain();
+  scene.style.transform=`scale(${1.015+at*.012})`;
+}
+function schedule(){if(!raf)raf=requestAnimationFrame(frameTick)}
+function frameTick(t){
+  raf=0;const dt=last?Math.min(.05,Math.max(.001,(t-last)/1000)):.016;last=t;
+  if(held||reduced.matches){at=wanted;velocity=0}
+  else{
+    // Critically damped handle spring based on LocationBlinds Pull.draw.
+    const away=at-wanted,push=(velocity+PACE*away)*dt,fade=Math.exp(-PACE*dt);
+    at=wanted+(away+push)*fade;velocity=(velocity-PACE*push)*fade;
+    if(Math.abs(at-wanted)<.002&&Math.abs(velocity)<.03){at=wanted;velocity=0}
+  }
+  const open=clamp(at/.4), targetLift=clamp((at-.4)/.6);
+  turn=open;
+  lift=reduced.matches?targetLift:lift+(targetLift-lift)*(1-Math.exp(-dt*LIFT));
+  if(Math.abs(lift-targetLift)<.002)lift=targetLift;
+  for(const s of slats){s.turn=reduced.matches?open:s.turn+(open-s.turn)*(1-Math.exp(-dt*s.speed));if(Math.abs(s.turn-open)<.003)s.turn=open}
+  draw();
+  if(held||Math.abs(at-wanted)>.001||Math.abs(lift-targetLift)>.001||slats.some(s=>Math.abs(s.turn-open)>.001)) schedule();else last=0;
+}
+function toggle(){setWanted(wanted>.5?0:1)}
+handle.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();pointerId=e.pointerId;handle.setPointerCapture(pointerId);held=true;origin=e.clientY;started=at;from=e.clientY-at*pullLength();moved=false;handle.classList.add('is-held');schedule()});
+handle.addEventListener('pointermove',e=>{if(!held||e.pointerId!==pointerId)return;if(Math.abs(e.clientY-origin)>4)moved=true;setWanted((e.clientY-from)/pullLength());at=wanted;draw()});
+function release(e){if(!held||(e.pointerId!==undefined&&e.pointerId!==pointerId))return;held=false;handle.classList.remove('is-held');
+  if(!moved)setWanted(started>.5?0:1);
+  else if(Math.abs(at-started)>.19)setWanted(at>started?1:0);
+  else setWanted(started>.5?1:0);
+}
+handle.addEventListener('pointerup',release);handle.addEventListener('pointercancel',release);handle.addEventListener('lostpointercapture',release);
+handle.addEventListener('keydown',e=>{const keys={ArrowDown:1,PageDown:1,End:1,ArrowUp:0,PageUp:0,Home:0};if(e.key in keys){e.preventDefault();setWanted(keys[e.key]);}else if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle()}});
+handle.addEventListener('click',e=>{if(e.detail===0&&!held)toggle()}); // assistive tech synthetic click
+// A delicate live exterior rainfall, separate from the photograph and the blind mechanism.
+const rain=document.querySelector('.rain'),ctx=rain.getContext('2d');let drops=[],rainRAF=0,rainLast=0,rw=0,rh=0;
+function sizeRain(){rw=frame.clientWidth;rh=frame.clientHeight;const dpr=Math.min(1.5,devicePixelRatio||1);rain.width=Math.ceil(rw*dpr);rain.height=Math.ceil(rh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);drops=Array.from({length:Math.round(Math.min(135,rw*rh/6000))},()=>({x:Math.random()*rw,y:Math.random()*rh,len:4+Math.random()*14,speed:130+Math.random()*260,alpha:.07+Math.random()*.12}));}
+function startRain(){if(!rainRAF&&!reduced.matches&&!document.hidden)rainRAF=requestAnimationFrame(drawRain)}
+function drawRain(t){rainRAF=0;let dt=rainLast?Math.min(.05,(t-rainLast)/1000):.016;rainLast=t;ctx.clearRect(0,0,rw,rh);
+ if(at<.04||reduced.matches||document.hidden){rainLast=0;return}
+ for(const p of drops){p.x-=dt*p.speed*.09;p.y+=dt*p.speed;if(p.y>rh+15||p.x<-10){p.y=-15;p.x=Math.random()*rw+10}ctx.strokeStyle='rgba(184,201,189,'+p.alpha+')';ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.len*.09,p.y+p.len);ctx.stroke()}
+ startRain();
+}
+new ResizeObserver(()=>{build();sizeRain()}).observe(frame);document.addEventListener('visibilitychange',()=>{if(at>.08)startRain()});sizeRain();reduced.addEventListener?.('change',schedule);
+build();setWanted(0);
+</script>
+</body>
+</html>
