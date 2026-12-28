@@ -2,6 +2,8 @@
 
 **一台可以拆开、转动、冲印并收藏记忆的网页拍立得。**
 
+**[在线体验（手机版与电脑版）](https://instant-film-mechanism.captivatingcycle128.chatgpt.site/)**
+
 ![光隙：三帧连续胶卷从相机中出片](screenshots/03-film.svg)
 
 ## 01 / 构想
