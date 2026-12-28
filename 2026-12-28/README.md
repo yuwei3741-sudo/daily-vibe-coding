@@ -8,7 +8,7 @@
 
 下拉金属拉绳，看木质百叶逐片翻起，再堆叠到窗顶，露出蓝调时刻的原创雨巷。反向拖动可以关回去。基于 [LocationBlinds](https://github.com/codrops/LocationBlinds)（MIT）改写逐片阻尼与机械堆叠响应。
 
-[使用教程、源码及许可](01-beyond-the-shutter/) · 本地入口 `01-beyond-the-shutter/dist/index.html`
+[在线体验](https://beyond-the-shutter-1228.captivatingcycle128.chatgpt.site) · [使用教程、源码及许可](01-beyond-the-shutter/) · 本地入口 `01-beyond-the-shutter/dist/index.html`
 
 ## 02｜[裂变 · Fracture](02-fracture/)
 
