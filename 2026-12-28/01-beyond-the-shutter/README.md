@@ -4,6 +4,8 @@
 
 ![窗外 · 完全打开](preview/revealed.jpg)
 
+**[在线体验｜窗外 · Beyond the Shutter](https://beyond-the-shutter-1228.captivatingcycle128.chatgpt.site)**
+
 ## 体验方式
 
 - 用鼠标或触屏拖动右侧金属拉柄：向下打开，向上关闭。轻点也可切换。
