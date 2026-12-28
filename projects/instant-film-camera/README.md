@@ -2,7 +2,9 @@
 
 **一台可以拆开、转动、冲印并收藏记忆的网页拍立得。**
 
-**[在线体验（手机版与电脑版）](https://instant-film-mechanism.captivatingcycle128.chatgpt.site/)**
+**[在线体验（手机版与电脑版，GitHub Pages）](https://yuwei3741-sudo.github.io/li-yuwei-portfolio-2026/instant-film/)** · [原站点](https://instant-film-mechanism.captivatingcycle128.chatgpt.site/)
+
+两个公开入口使用同一版本；照片墙数据保存在各自浏览器的网站存储中，不会跨域同步。
 
 ![光隙：三帧连续胶卷从相机中出片](screenshots/03-film.svg)
 
