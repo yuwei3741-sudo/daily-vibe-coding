@@ -1,15 +1,17 @@
 import * as T from './three.module.js';
 import {SoftwareRenderer} from './software-renderer.js';
 import {FILTERS,PAPERS,COLORS,paperSpec,renderPhoto} from './film-lab.js';
-import {initWall,stagePrint,archivePending,getPendingPrint,refreshRollButton,saveRoll} from './photo-wall.js';
+import {initWall,stagePrint,archivePending,getPendingPrint,refreshRollButton,saveRoll} from './photo-wall.js?v=mobile-20261228';
 import {shutterClick} from './shutter.js';
 const $=id=>document.getElementById(id), stage=$('stage'), rand=(()=>{let x=28421;return()=>((x=Math.imul(1664525,x)+1013904223|0)>>>0)/4294967296})(); 
+const mobileMedia=matchMedia('(max-width:700px), (max-width:1100px) and (max-height:550px) and (orientation:landscape)');
+let mobileLayout=mobileMedia.matches, renderDirty=true, wasVisible=false;
 let renderer;try{if(!document.createElement('canvas').getContext('webgl2'))throw new Error('WebGL unavailable');renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});}catch(e){renderer=new SoftwareRenderer();}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.32;renderer.outputColorSpace=T.SRGBColorSpace;stage.append(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobileLayout?1.4:1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.32;renderer.outputColorSpace=T.SRGBColorSpace;stage.append(renderer.domElement);
 const scene=new T.Scene();scene.background=new T.Color('#e9e5d9');scene.fog=new T.Fog('#e9e5d9',13,36);
 const camera=new T.OrthographicCamera(-4,4,3,-3,.01,80);camera.position.set(1.6,2.4,10);camera.lookAt(0,.67,.1);
 const hemi=new T.HemisphereLight(0xfff9e9,0x777c77,2.05);scene.add(hemi);
-function light(c,i,pos,shadow=false){let l=new T.DirectionalLight(c,i);l.position.set(...pos);if(shadow){l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:24});l.shadow.normalBias=.025;l.shadow.bias=-.0004;l.shadow.radius=5;}scene.add(l);return l}
+function light(c,i,pos,shadow=false){let l=new T.DirectionalLight(c,i);l.position.set(...pos);if(shadow){l.castShadow=true;l.shadow.mapSize.set(mobileLayout?1024:2048,mobileLayout?1024:2048);Object.assign(l.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:24});l.shadow.normalBias=.025;l.shadow.bias=-.0004;l.shadow.radius=5;}scene.add(l);return l}
 light(0xfff5de,3.25,[-4,8,6],true);light(0xe5f3ff,1.65,[6,3,-4]);light(0xffffff,.85,[0,6,-8]);
 const floor=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0xe9e5da,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-8;floor.receiveShadow=true;scene.add(floor);
 const rig=new T.Group();scene.add(rig);
@@ -17,10 +19,10 @@ let yaw=-.08,pitch=0,targetYaw=-.08,targetPitch=0,transparent=false,held=false,l
 const mat=(color,roughness=.45,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
 const frontBoard=mat(0x243d4a,.63),ivory=mat(0xd5d5c9,.44),white=mat(0xf3f1e5,.32),edge=mat(0xa9ada0,.5),black=mat(0x202522,.68),dark=mat(0x30362e,.44),rubber=mat(0x141c1c,.78),metal=mat(0x999f9d,.3,.76),chrome=mat(0xd9d9ce,.23,.7),copper=mat(0x947044,.43,.7),pcb=mat(0x526b56,.72),red=mat(0xbf4938,.37),shellM=new T.MeshPhysicalMaterial({color:0xeceee1,roughness:.31,metalness:.03,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,clearcoat:.48}),glass=new T.MeshPhysicalMaterial({color:0x122b32,roughness:.13,metalness:.35,clearcoat:1,transparent:true,opacity:.94}),mirror=mat(0xadc5c2,.13,.86),tint=mat(0xa7bbb0,.19,.18,{transparent:true,opacity:.48,depthWrite:false});
 function mesh(g,m,x=0,y=0,z=0,p=rig){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=!m.transparent;o.receiveShadow=true;p.add(o);return o}
-function rbox(w,h,d,r,m,x,y,z,p=rig){const s=new T.Shape(),a=-w/2,b=-h/2; r=Math.min(r,w/2-.001,h/2-.001,d/2-.001);s.moveTo(a+r,b);s.lineTo(a+w-r,b);s.quadraticCurveTo(a+w,b,a+w,b+r);s.lineTo(a+w,b+h-r);s.quadraticCurveTo(a+w,b+h,a+w-r,b+h);s.lineTo(a+r,b+h);s.quadraticCurveTo(a,b+h,a,b+h-r);s.lineTo(a,b+r);s.quadraticCurveTo(a,b,a+r,b);let g=new T.ExtrudeGeometry(s,{depth:d-r*.6,bevelEnabled:true,bevelSegments:renderer.software?1:3,steps:1,bevelSize:r*.3,bevelThickness:r*.3,curveSegments:renderer.software?3:8});g.translate(0,0,-(d-r*.6)/2);return mesh(g,m,x,y,z,p)}
+function rbox(w,h,d,r,m,x,y,z,p=rig){const s=new T.Shape(),a=-w/2,b=-h/2; r=Math.min(r,w/2-.001,h/2-.001,d/2-.001);s.moveTo(a+r,b);s.lineTo(a+w-r,b);s.quadraticCurveTo(a+w,b,a+w,b+r);s.lineTo(a+w,b+h-r);s.quadraticCurveTo(a+w,b+h,a+w-r,b+h);s.lineTo(a+r,b+h);s.quadraticCurveTo(a,b+h,a,b+h-r);s.lineTo(a,b+r);s.quadraticCurveTo(a,b,a+r,b);let g=new T.ExtrudeGeometry(s,{depth:d-r*.6,bevelEnabled:true,bevelSegments:renderer.software?1:mobileLayout?2:3,steps:1,bevelSize:r*.3,bevelThickness:r*.3,curveSegments:renderer.software?3:mobileLayout?5:8});g.translate(0,0,-(d-r*.6)/2);return mesh(g,m,x,y,z,p)}
 function box(w,h,d,m,x,y,z,p=rig){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,p)}
-function cyl(r1,r2,dep,m,x,y,z,axis='z',p=rig,segments=64){let o=mesh(new T.CylinderGeometry(r1,r2,dep,renderer.software?Math.min(segments,24):segments),m,x,y,z,p);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o}
-function tor(r,t,m,x,y,z,p=rig){return mesh(new T.TorusGeometry(r,t,renderer.software?5:10,renderer.software?24:64),m,x,y,z,p)}
+function cyl(r1,r2,dep,m,x,y,z,axis='z',p=rig,segments=64){let o=mesh(new T.CylinderGeometry(r1,r2,dep,renderer.software?Math.min(segments,24):mobileLayout?Math.min(segments,40):segments),m,x,y,z,p);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o}
+function tor(r,t,m,x,y,z,p=rig){return mesh(new T.TorusGeometry(r,t,renderer.software?5:mobileLayout?8:10,renderer.software?24:mobileLayout?40:64),m,x,y,z,p)}
 function screw(x,y,z,p=rig,axis='z'){let g=new T.Group();p.add(g);g.position.set(x,y,z);if(axis==='y')g.rotation.x=-Math.PI/2; if(axis==='x')g.rotation.y=Math.PI/2;cyl(.046,.046,.035,chrome,0,0,0,'z',g,24);box(.048,.009,.005,dark,0,0,.021,g);box(.009,.048,.005,dark,0,0,.021,g)}
 // Lower deck and photo ejection slot.
 rbox(3.17,.56,2.36,.115,ivory,0,.23,0);rbox(3.04,.27,2.28,.10,dark,0,.045,0);rbox(3.18,.22,2.39,.085,white,0,.49,0);
@@ -70,15 +72,59 @@ function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h
 function makePhoto(img,mode=selected,power=strength,paper=format,color=paperColor,scale=1){return renderPhoto(img,mode,power,paper,color,scale)}
 let photos=[],chosenIndex=-1;original=null;
 function emptyPreview(){const c=canvas(640,454),g=c.getContext('2d');g.fillStyle='#d4d0c4';g.fillRect(0,0,640,454);g.strokeStyle='#a3a096';g.lineWidth=3;g.strokeRect(180,115,280,224);g.beginPath();g.moveTo(320,175);g.lineTo(320,279);g.moveTo(268,227);g.lineTo(372,227);g.stroke();return c}
-function refresh(){let list=$('photoList');document.querySelector('.photoShelf').classList.toggle('emptyShelf',!photos.length);list.replaceChildren(...photos.map((p,i)=>{let b=document.createElement('button'),im=document.createElement('img');b.className='photoItem';b.setAttribute('aria-label','照片 '+(i+1)+' '+p.name);b.setAttribute('aria-pressed',i===chosenIndex);b.title=p.name;im.alt=p.name;im.draggable=false;b.draggable=true;im.src=makePhoto(p.img,i===chosenIndex?selected:0,i===chosenIndex?strength:.78,i===chosenIndex?format:'film',paperColor,.25).toDataURL('image/jpeg',.86);b.append(im);b.onclick=()=>choosePhoto(i);b.ondragstart=e=>{e.dataTransfer.clearData();e.dataTransfer.setData('application/x-instant-film',String(i));e.dataTransfer.setData('text/plain','instant-photo:'+i);e.dataTransfer.effectAllowed='copy';b.classList.add('dragging')};b.ondragend=()=>{b.classList.remove('dragging');document.body.classList.remove('drag')};return b}))}
+// Film thumbnails are cached so sliding the filter strength never regenerates
+// every imported image. Preserve shelf scroll when the active image changes.
+function thumbnail(p,isChosen){
+ const key=isChosen?[selected,strength,format,paperColor].join('|'):'base';
+ if(key==='base'){if(!p.baseThumb)p.baseThumb=makePhoto(p.img,0,.78,'film',paperColor,.25).toDataURL('image/jpeg',.86);return p.baseThumb}
+ if(p.thumbKey!==key){p.thumbKey=key;p.thumb=makePhoto(p.img,selected,strength,format,paperColor,.25).toDataURL('image/jpeg',.86)}
+ return p.thumb
+}
+function refresh(){
+ const list=$('photoList'),left=list.scrollLeft,top=list.scrollTop;
+ document.querySelector('.photoShelf').classList.toggle('emptyShelf',!photos.length);
+ $('deleteSource').hidden=chosenIndex<0||!photos[chosenIndex];
+ list.replaceChildren(...photos.map((p,i)=>{
+  const b=document.createElement('button'),im=document.createElement('img');
+  b.className='photoItem';b.setAttribute('aria-label','照片 '+(i+1)+' '+p.name);b.setAttribute('aria-pressed',i===chosenIndex);b.title=p.name;im.alt=p.name;im.draggable=false;b.draggable=!mobileLayout;im.src=thumbnail(p,i===chosenIndex);b.append(im);
+  let drag=null,ghost=null,suppress=false;
+  const clean=()=>{ghost?.remove();ghost=null;stage.classList.remove('mobile-drop');b.classList.remove('dragging');drag=null};
+  const inStage=e=>{const r=stage.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom};
+  b.onclick=()=>{if(!suppress)choosePhoto(i);suppress=false};
+  b.ondragstart=e=>{e.dataTransfer.clearData();e.dataTransfer.setData('application/x-instant-film',String(i));e.dataTransfer.setData('text/plain','instant-photo:'+i);e.dataTransfer.effectAllowed='copy';b.classList.add('dragging')};
+  b.ondragend=()=>{b.classList.remove('dragging');document.body.classList.remove('drag')};
+  b.onpointerdown=e=>{if(!mobileLayout||e.pointerType==='mouse'||busy)return;suppress=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false}};
+  b.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,landscape=matchMedia('(orientation:landscape)').matches;
+   // A sideways swipe scrolls the portrait shelf; an upward swipe feeds the
+   // camera. On the landscape shelf the two gestures exchange axes.
+   if(!drag.active){if(landscape?dx>12&&dx>Math.abs(dy)*1.25:dy<-12&&-dy>Math.abs(dx)*1.25){drag.active=true;suppress=true;try{b.setPointerCapture(e.pointerId)}catch(_){};b.classList.add('dragging');ghost=document.createElement('div');ghost.className='touchPhotoGhost';ghost.append(im.cloneNode());document.body.append(ghost)}else return}
+   e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';stage.classList.toggle('mobile-drop',inStage(e));
+  };
+  b.onpointerup=e=>{if(!drag||drag.id!==e.pointerId)return;const feed=drag.active&&inStage(e);clean();if(feed&&!busy){choosePhoto(i);capture()}};
+  b.onpointercancel=clean;
+  return b
+ }));
+ list.scrollLeft=left;list.scrollTop=top;
+}
 function choosePhoto(i){if(!photos[i])return;chosenIndex=i;original=photos[i].img;refresh();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}}
+function deleteSelectedSource(){
+ if(busy){toast('请等待出片完成');return}
+ if(chosenIndex<0||!photos[chosenIndex])return;
+ const index=chosenIndex;
+ photos.splice(index,1);
+ if(photos.length)choosePhoto(Math.min(index,photos.length-1));
+ else {chosenIndex=-1;original=null;refresh();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}}
+ toast('素材已删除');
+ if(!photos.length)$('upload').focus();else $('deleteSource').focus();
+}
+$('deleteSource').onclick=deleteSelectedSource;
 refresh();
 function toast(s){clearTimeout(toastTimer);$('status').textContent=s;$('status').classList.add('show');toastTimer=setTimeout(()=>$('status').classList.remove('show'),2300)}
-function readFile(file){if(!file||!file.type.startsWith('image/'))return toast('请选择图片');if(file.size>35*1024*1024)return toast('请选择 35 MB 以下的照片');const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{photos.push({img,name:file.name});choosePhoto(photos.length-1);URL.revokeObjectURL(url);toast('照片已装入')};img.onerror=()=>{URL.revokeObjectURL(url);toast('无法读取这张照片')};img.src=url}
+function readFile(file){if(!file||!file.type.startsWith('image/'))return toast('请选择图片');if(file.size>35*1024*1024)return toast('请选择 35 MB 以下的照片');const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{photos.push({img,name:file.name});choosePhoto(photos.length-1);if(mobileLayout)requestAnimationFrame(()=>{const list=$('photoList');const b=list.lastElementChild;if(b){list.scrollLeft=Math.max(0,b.offsetLeft+b.offsetWidth-list.clientWidth);list.scrollTop=Math.max(0,b.offsetTop+b.offsetHeight-list.clientHeight)}});URL.revokeObjectURL(url);toast('照片已装入')};img.onerror=()=>{URL.revokeObjectURL(url);toast('无法读取这张照片')};img.src=url}
 $('upload').onclick=()=>$('input').click();$('input').onchange=e=>{for(const file of e.target.files)readFile(file);e.target.value=''};
 let depth=0;window.addEventListener('dragenter',e=>{e.preventDefault();depth++;document.body.classList.add('drag')});window.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});window.addEventListener('dragleave',e=>{if(--depth<=0){depth=0;document.body.classList.remove('drag')}});window.addEventListener('drop',e=>{e.preventDefault();depth=0;document.body.classList.remove('drag');document.querySelectorAll('.dragging').forEach(b=>b.classList.remove('dragging'));let p=e.dataTransfer.getData('text/plain'),n=e.dataTransfer.getData('application/x-instant-film');if(n!==''||p.startsWith('instant-photo:')){choosePhoto(Number(n!==''?n:p.split(':')[1]));capture()}else if(e.dataTransfer.files.length){for(const file of e.dataTransfer.files)readFile(file)}});
 function setFormat(id){if(busy)return;format=paperSpec(id).id;if(format!=='film')lastPaper=format;syncFormat();if(!$('lab').hidden){buildFilterGrid();updateLabPreview()}refresh()}
-function syncFormat(){const film=format==='film';$('formatSwitch').setAttribute('aria-pressed',String(!film));$('formatSwitch').title=film?'切换拍立得相纸':'切换 135 胶卷';$('formatGlyph').innerHTML=film?'<rect x="5" y="4" width="13" height="17" rx="1"/><path d="M8 7h7v9H8zM19 7l2 1v11l-2 1"/>':'<rect x="5" y="3" width="14" height="18" rx="1"/><rect x="7.5" y="5.5" width="9" height="10" rx=".3"/>'; $('paperDot').classList.toggle('paper',!film);$('paperDot').style.background=paperColor; $('colorArea').hidden=film;document.querySelectorAll('.sheetButton').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.format===format))); if(strip)strip.visible=film;if(pendingMesh)pendingMesh.visible=!film;$('pendingSave').hidden=film||!pendingMesh||!pendingMesh.userData.unsaved}
+function syncFormat(){renderDirty=true;const film=format==='film';$('formatSwitch').setAttribute('aria-pressed',String(!film));$('formatSwitch').title=film?'切换拍立得相纸':'切换 135 胶卷';$('formatGlyph').innerHTML=film?'<rect x="5" y="4" width="13" height="17" rx="1"/><path d="M8 7h7v9H8zM19 7l2 1v11l-2 1"/>':'<rect x="5" y="3" width="14" height="18" rx="1"/><rect x="7.5" y="5.5" width="9" height="10" rx=".3"/>'; $('paperDot').classList.toggle('paper',!film);$('paperDot').style.background=paperColor; $('colorArea').hidden=film;document.querySelectorAll('.sheetButton').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.format===format))); if(strip)strip.visible=film;if(pendingMesh)pendingMesh.visible=!film;$('pendingSave').hidden=film||!pendingMesh||!pendingMesh.userData.unsaved}
 function buildFormatButtons(){$('paperFormats').replaceChildren(...PAPERS.map(p=>{let b=document.createElement('button'),i=document.createElement('i');b.className='sheetButton';b.dataset.format=p.id;b.setAttribute('aria-pressed',String(format===p.id));i.className='sheetIcon '+p.id;b.append(i,document.createTextNode(p.label));b.onclick=()=>setFormat(p.id);return b}))}
 function setColor(c){paperColor=c;$('customColor').value=c;document.querySelectorAll('.colorChip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===c)));syncFormat();updateLabPreview();refresh()}
 function buildColors(){$('paperColors').replaceChildren(...COLORS.map((c,i)=>{let b=document.createElement('button');b.className='colorChip';b.style.setProperty('--paper',c);b.dataset.color=c;b.title=['暖白','纯白','浅粉','青绿','雾蓝','芥末黄','炭黑','玫瑰红'][i];b.setAttribute('aria-label',b.title+'相纸');b.setAttribute('aria-pressed',String(c===paperColor));b.onclick=()=>setColor(c);return b}))}
@@ -95,7 +141,7 @@ $('reset').onclick=()=>{targetYaw=-.08;targetPitch=0};$('shell').onclick=()=>{tr
 const ray=new T.Raycaster(),pointer=new T.Vector2();
 stage.addEventListener('pointerdown',e=>{held=true;lastX=e.clientX;lastY=e.clientY;dragged=0;stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!held)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;dragged+=Math.abs(dx)+Math.abs(dy);targetYaw+=dx*.009;targetPitch=T.MathUtils.clamp(targetPitch+dy*.006,-.45,.40);lastX=e.clientX;lastY=e.clientY});
-stage.addEventListener('pointerup',e=>{held=false;if(dragged<7&&!busy){pointer.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObject(shutter);if(hits.length)capture()}});stage.addEventListener('pointercancel',()=>held=false);stage.addEventListener('dblclick',()=>{targetYaw=-.08;targetPitch=0});
+stage.addEventListener('pointerup',e=>{held=false;if(dragged<7&&!busy){const r=stage.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObject(shutter);if(hits.length)capture()}});stage.addEventListener('pointercancel',()=>held=false);stage.addEventListener('dblclick',()=>{targetYaw=-.08;targetPitch=0});
 const path=new T.CatmullRomCurve3([new T.Vector3(0,2.8,.36),new T.Vector3(0,2.15,.36),new T.Vector3(0,1.86,.36),new T.Vector3(0,1.27,.30),new T.Vector3(0,.85,.50),new T.Vector3(0,.55,.94),new T.Vector3(0,.31,1.23),new T.Vector3(0,.18,1.47),new T.Vector3(0,-.32,1.56),new T.Vector3(0,-1.1,1.57)]);
 const length=path.getLength(),cardLen=1.54*H/W,cardW=1.54;
 // The material travels along one curved guide. s=0 is the slot lip.
@@ -120,11 +166,11 @@ async function capture(){if(busy||!$('lab').hidden||!$('wall').hidden||$('galler
  active={start:performance.now(),styled,o,format:chosenFormat,color:chosenColor,paper:isPaper,len:feedLen,amount,count};
  setStripStart(o,-feedLen,amount);if(reduced){setStripStart(o,0,amount);finishFrame()}
 }
-async function finishFrame(){if(!active)return;const current=active,{o,styled,paper,format:shotFormat,color}=current;active=null;o.userData.staticFilm=true;
+async function finishFrame(){if(!active)return;const current=active,{o,styled,paper,format:shotFormat,color}=current;active=null;renderDirty=true;o.userData.staticFilm=true;
  if(paper){pendingMesh=o;pendingMesh.userData.unsaved=true;syncFormat();try{await stagePrint(styled,shotFormat,color);toast('相纸已出片，下一张自动收藏')}catch(e){console.warn('Stage print failed',e);toast('相纸保存失败，请重试')}}else{frames.push(styled);strip=o;$('view').disabled=false;$('save').disabled=false}
  busy=false;$('take').disabled=false;syncFormat()}
-function removePendingMesh(){if(!pendingMesh)return;rig.remove(pendingMesh);pendingMesh.geometry.dispose();pendingMesh.material.map.dispose();pendingMesh.material.dispose();pendingMesh=null;syncFormat()}
-function displayPendingMesh(c,kind){removePendingMesh();const width=kind==='mini'?1.10:kind==='wide'?1.79:1.49,h=width*c.height/c.width;pendingMesh=filmMesh(texture(c),width,32);pendingMesh.userData.unsaved=true;setStripStart(pendingMesh,0,h);pendingMesh.userData.staticFilm=true;syncFormat()}
+function removePendingMesh(){if(!pendingMesh)return;rig.remove(pendingMesh);pendingMesh.geometry.dispose();pendingMesh.material.map.dispose();pendingMesh.material.dispose();pendingMesh=null;renderDirty=true;syncFormat()}
+function displayPendingMesh(c,kind){removePendingMesh();const width=kind==='mini'?1.10:kind==='wide'?1.79:1.49,h=width*c.height/c.width;pendingMesh=filmMesh(texture(c),width,32);pendingMesh.userData.unsaved=true;setStripStart(pendingMesh,0,h);pendingMesh.userData.staticFilm=true;renderDirty=true;syncFormat()}
 $('pendingSave').onclick=async()=>{if(busy)return;busy=true;try{if(await archivePending()){if(pendingMesh)pendingMesh.userData.unsaved=false;syncFormat();toast('已加入收藏夹')}}catch(e){toast('收藏失败，请重试')}finally{busy=false}};
 getPendingPrint().then(r=>{if(!r||busy)return;const image=new Image();image.onload=()=>{if(busy||pendingMesh)return;setFormat(r.format);const c=canvas(image.naturalWidth,image.naturalHeight);c.getContext('2d').drawImage(image,0,0);displayPendingMesh(c,r.format)};image.src=r.url}).catch(()=>{});
 function fullRoll(){let c=canvas(W,H*frames.length),g=c.getContext('2d');[...frames].reverse().forEach((f,i)=>g.drawImage(f,0,H*i));return c}
@@ -137,9 +183,25 @@ function openGallery(){if(!frames.length)return;$('roll').replaceChildren(...[..
 function closeGallery(){$('gallery').classList.remove('open');$('view').focus()}
 $('view').onclick=openGallery;$('close').onclick=closeGallery;$('gallery').onclick=e=>{if(e.target===$('gallery'))closeGallery()};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lab').hidden)closeLab();else if(e.key==='Escape'&&$('gallery').classList.contains('open'))closeGallery();else if(e.code==='Space'&&(e.target===document.body||e.target===stage)&&!$('gallery').classList.contains('open')&&$('lab').hidden&&$('wall').hidden){e.preventDefault();capture()}else if(e.key==='ArrowLeft')targetYaw-=.22;else if(e.key==='ArrowRight')targetYaw+=.22;});
-function resize(){let w=innerWidth,h=innerHeight,aspect=w/h,view=aspect<.85?Math.max(5.6,4.35/aspect):5.25;camera.left=-view*aspect/2;camera.right=view*aspect/2;camera.top=view/2;camera.bottom=-view/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}window.addEventListener('resize',resize);resize();
+function resize(){
+ const next=mobileMedia.matches,changed=next!==mobileLayout;mobileLayout=next;
+ const rect=stage.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height),aspect=w/h;
+ const view=mobileLayout?Math.max(4.55,4.05/aspect):(aspect<.85?Math.max(5.6,4.35/aspect):5.25);
+ camera.left=-view*aspect/2;camera.right=view*aspect/2;camera.top=view/2;camera.bottom=-view/2;camera.updateProjectionMatrix();
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobileLayout?1.4:1.65));renderer.setSize(w,h,false);renderDirty=true;
+ if(changed)refresh();
+}
+window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
+resize();
+
 let cameraY=.67,lastFrame=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(.001,(now-(lastFrame||now-16))/1000));lastFrame=now;let shown=format==='film'?Math.min(frames.length+(active?1:0),3):(active||pendingMesh?1:0),zoomGoal=shown===0?1:shown===1?.91:shown===2?.82:.70;let targetY=.67-shown*.39;const ease=1-Math.exp(-dt*7.5);cameraY+=(targetY-cameraY)*ease;camera.position.y=2.4+(cameraY-.67);camera.lookAt(0,cameraY,.1);if(Math.abs(camera.zoom-zoomGoal)>.002){camera.zoom+=(zoomGoal-camera.zoom)*ease;camera.updateProjectionMatrix();}yaw+=(targetYaw-yaw)*ease;pitch+=(targetPitch-pitch)*ease;rig.rotation.set(pitch,yaw,0);frontPCB.material.opacity+=((transparent?.18:active?.36:1)-frontPCB.material.opacity)*ease;frontPCB.material.depthWrite=frontPCB.material.opacity>.96;shellM.opacity+=((transparent?.09:active?.24:.42)-shellM.opacity)*ease;
  if(active){const p=Math.min(1,(now-active.start)/2350),e=p*p*(3-2*p);setStripStart(active.o,-active.len*(1-e),active.amount);for(let i=0;i<gears.length;i++)gears[i].rotation.x+=(i%2?-5:6)*dt;for(const r of rollers)r.rotation.x+=5*dt;if(p===1)finishFrame()}
- if($('lab').hidden&&$('wall').hidden&&!$('gallery').classList.contains('open')){if(renderer.software)renderer.setMotion(!!active);renderer.render(scene,camera)}}
+ const visible=$('lab').hidden&&$('wall').hidden&&!$('gallery').classList.contains('open');
+ const moving=!!active||Math.abs(cameraY-targetY)>.0008||Math.abs(camera.zoom-zoomGoal)>.0021||Math.abs(yaw-targetYaw)>.0008||Math.abs(pitch-targetPitch)>.0008||Math.abs(frontPCB.material.opacity-(transparent?.18:active?.36:1))>.002||Math.abs(shellM.opacity-(transparent?.09:active?.24:.42))>.002;
+ // Mobile GPU sleeps once the mechanics settle; still render the first frame
+ // after a resize, mode change, overlay dismissal or finished exposure.
+ if(visible&&(!mobileLayout||moving||renderDirty||!wasVisible)){if(renderer.software)renderer.setMotion(!!active);renderer.render(scene,camera)}
+ if(active)renderDirty=true;else if(visible)renderDirty=false;wasVisible=visible;
+}
 requestAnimationFrame(loop);

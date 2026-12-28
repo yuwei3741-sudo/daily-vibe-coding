@@ -75,3 +75,8 @@ npm start
 原型参考复古即时成像相机的结构和胶片摄影风格；滤镜和三维构件为原创程序实现，不包含品牌软件预设或原始素材。Three.js 使用 MIT 许可，见 [THREE-LICENSE.txt](dist/THREE-LICENSE.txt)。
 
 **Instant Film** is an original interactive 3D camera study with adjustable analog film effects, customizable instant paper, continuous film transport, a locally stored memory wall, and mechanical shutter foley. Bring your own photos and run it locally with `npm install` and `npm start`.
+
+
+## 07 / V5 手机适配（2026-12-28）
+
+手机版在竖屏使用横向素材架与底部操作区，横屏自动调整为双侧操作区。照片可向上（横屏向右）拖入相机，或选择后按快门。选中素材后点击素材架上的垃圾桶只移除导入素材，不影响已出片、胶卷及收藏墙。滤镜相纸面板可滚动、收藏墙仍横向延展。静止及遮挡时降低渲染频率，桌面布局保持原样。已通过桌面和 390×780 / 780×390 浏览器尺寸模拟、两帧出片、滤镜与相纸选择、素材删除后胶卷预览及收藏测试；未在物理手机上验证。
