@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1190" height="755" viewBox="0 0 1190 755"><rect width="1190" height="755" fill="#0e1b21"/><text x="55" y="45" font-family="sans-serif" font-size="23" font-weight="700" fill="#e7d7b5">互动展厅 / INTERACTION MAP</text><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" x="55" y="82" width="1080" height="607.5">
+ <defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#294753"/><stop offset=".57" stop-color="#15303b"/><stop offset="1" stop-color="#091d29"/></linearGradient>
+  <radialGradient id="lamp" cx=".4" cy=".3" r=".75"><stop stop-color="#8cb5ae" stop-opacity=".39"/><stop offset="1" stop-color="#04121a" stop-opacity=".5"/></radialGradient>
+  <linearGradient id="wood" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#744a2f"/><stop offset=".42" stop-color="#af7441"/><stop offset="1" stop-color="#4c281d"/></linearGradient>
+  <linearGradient id="edge" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#bd8b52"/><stop offset=".15" stop-color="#715034"/><stop offset="1" stop-color="#382317"/></linearGradient>
+  <linearGradient id="cabinet" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#4f514a"/><stop offset=".24" stop-color="#272d2d"/><stop offset=".67" stop-color="#11191c"/><stop offset="1" stop-color="#484941"/></linearGradient>
+  <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#76766b"/><stop offset=".13" stop-color="#1d2524"/><stop offset=".83" stop-color="#373c36"/><stop offset="1" stop-color="#a2a193"/></linearGradient>
+  <radialGradient id="glass" cx=".47" cy=".36" r=".77"><stop stop-color="#325b60"/><stop offset=".4" stop-color="#162c30"/><stop offset="1" stop-color="#070f13"/></radialGradient>
+  <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8f998c"/><stop offset=".15" stop-color="#46594f"/><stop offset=".47" stop-color="#293b35"/><stop offset=".62" stop-color="#79877b"/><stop offset="1" stop-color="#122526"/></linearGradient>
+  <linearGradient id="console" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b1ad9d"/><stop offset=".5" stop-color="#77776e"/><stop offset=".51" stop-color="#555950"/><stop offset="1" stop-color="#45473f"/></linearGradient>
+  <radialGradient id="knob"><stop stop-color="#67726e"/><stop offset=".6" stop-color="#303936"/><stop offset=".77" stop-color="#101b1d"/><stop offset=".82" stop-color="#65736e"/><stop offset="1" stop-color="#171f21"/></radialGradient>
+  <filter id="shadow"><feDropShadow dx="13" dy="19" stdDeviation="15" flood-color="#000c"/></filter>
+  <filter id="smallshadow"><feDropShadow dx="3" dy="6" stdDeviation="4" flood-color="#0009"/></filter>
+  <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <pattern id="grain" width="1600" height="72" patternUnits="userSpaceOnUse"><path d="M0 10C250 14 440 5 780 8S1180 17 1600 8M0 29C200 21 600 34 810 25S1330 34 1600 29M0 55C300 49 680 63 900 53S1330 43 1600 52" stroke="#292219" opacity=".2" stroke-width="2" fill="none"/></pattern>
+  <pattern id="vents" width="5" height="7" patternUnits="userSpaceOnUse"><path d="M0 1H5" stroke="#0a1317" stroke-width="2.2"/><path d="M0 3.3H5" stroke="#69746b" opacity=".35" stroke-width=".7"/></pattern>
+ </defs>
+ <!-- An original, generic equipment room. No photographic or branded assets. -->
+ <rect width="1600" height="900" fill="url(#wall)"/><rect width="1600" height="900" fill="url(#lamp)"/>
+ <path d="M0 175H1600M0 440H1600M0 680H1600" stroke="#051923" stroke-opacity=".35" stroke-width="2"/>
+ <path d="M333 0V655M1313 0V655" stroke="#1f3c49" stroke-width="3" opacity=".3"/>
+ <g stroke-linejoin="round">
+  <path d="M0 137H467Q486 137 486 118V79Q486 63 505 63H1098Q1115 63 1115 80V158H1600" fill="none" stroke="#07191f" stroke-width="21" opacity=".62"/>
+  <path d="M0 130H467Q478 130 478 118V79Q478 56 505 56H1098Q1122 56 1122 80V151H1600" fill="none" stroke="url(#metal)" stroke-width="14"/>
+  <path d="M476 62V243M1103 153V264" stroke="#4b625b" stroke-width="13"/><path d="M473 63V244M1100 153V264" stroke="#81928a" stroke-width="3" opacity=".53"/>
+  <g fill="#6b7a6e" stroke="#253b37" stroke-width="2"><rect x="120" y="115" width="17" height="35" rx="2"/><rect x="334" y="115" width="17" height="35" rx="2"/><rect x="670" y="42" width="17" height="28" rx="2"/><rect x="892" y="42" width="17" height="28" rx="2"/><rect x="1398" y="135" width="17" height="35" rx="2"/></g>
+  <g fill="url(#metal)" stroke="#1f3833" stroke-width="3" filter="url(#smallshadow)"><rect x="438" y="92" width="78" height="75" rx="5"/><rect x="1074" y="103" width="79" height="76" rx="4"/></g>
+  <g fill="#99a29a"><circle cx="447" cy="101" r="3"/><circle cx="507" cy="101" r="3"/><circle cx="447" cy="159" r="3"/><circle cx="507" cy="159" r="3"/><circle cx="1084" cy="112" r="3"/><circle cx="1143" cy="112" r="3"/><circle cx="1084" cy="169" r="3"/><circle cx="1143" cy="169" r="3"/></g>
+ </g>
+ <!-- Shelf: anonymous books and archival cartons -->
+ <g filter="url(#smallshadow)">
+ <rect x="15" y="190" width="285" height="535" fill="#071318" opacity=".88"/>
+ <g fill="#47534e"><rect x="14" y="174" width="20" height="557"/><rect x="285" y="174" width="19" height="557"/></g>
+ <g fill="url(#wood)" stroke="#35251a" stroke-width="2"><rect x="32" y="199" width="254" height="22"/><rect x="32" y="363" width="254" height="21"/><rect x="32" y="529" width="254" height="21"/><rect x="32" y="696" width="254" height="21"/></g>
+ <path d="M42 223H275M42 386H275M42 552H275" stroke="#efbb77" stroke-width="3" opacity=".48"/>
+ <g fill="#9c704c"><rect x="46" y="266" width="38" height="96"/><rect x="169" y="246" width="31" height="116"/></g>
+ <g fill="#315767"><rect x="89" y="239" width="31" height="123"/><rect x="207" y="256" width="35" height="106"/><rect x="47" y="421" width="27" height="108"/><rect x="120" y="399" width="47" height="130"/></g>
+ <g fill="#c5b9a1"><rect x="123" y="257" width="43" height="105"/><rect x="247" y="241" width="22" height="121"/><rect x="76" y="409" width="40" height="120"/><rect x="239" y="437" width="31" height="92"/></g>
+ <g fill="#823e30"><rect x="170" y="425" width="31" height="104"/><rect x="204" y="408" width="31" height="121"/><rect x="48" y="587" width="39" height="109"/></g>
+ <g fill="#746e4d"><rect x="90" y="564" width="29" height="132"/><rect x="123" y="603" width="38" height="93"/><rect x="166" y="575" width="39" height="121"/><rect x="210" y="594" width="60" height="102"/></g>
+ <g stroke="#f4e6ca" opacity=".38" stroke-width="3"><path d="M51 281H78M95 252H115M128 269H161M176 257H195M212 268H236M252 258H265M51 436H70M82 421H110M126 411H160M175 438H196M207 420H230M244 450H265M52 599H82M96 578H115M128 614H156M172 588H200M215 607H264"/></g>
+ </g>
+ <!-- Loudspeaker and entirely original geometric print -->
+ <g filter="url(#smallshadow)">
+ <rect x="1427" y="96" width="153" height="223" rx="4" fill="#202825" stroke="#687269" stroke-width="3"/>
+ <circle cx="1503" cy="159" r="39" fill="#0a171a" stroke="#45544f" stroke-width="6"/><circle cx="1503" cy="159" r="16" fill="url(#knob)"/>
+ <circle cx="1503" cy="251" r="55" fill="#172223" stroke="#45544f" stroke-width="7"/><circle cx="1503" cy="251" r="29" fill="#293837" stroke="#172321" stroke-width="4"/><circle cx="1503" cy="251" r="13" fill="#131d1d"/>
+ <rect x="1333" y="366" width="238" height="265" rx="2" fill="#332821" stroke="#b6a486" stroke-width="7"/>
+ <rect x="1346" y="379" width="212" height="239" fill="#e5cda5"/><rect x="1355" y="388" width="194" height="222" fill="#273d42"/>
+ <circle cx="1487" cy="437" r="31" fill="#dfa658"/><path d="M1355 575 1422 478l41 33 43-57 43 83v72h-194z" fill="#a96b40"/><path d="m1355 598 93-79 101 69v22h-194z" fill="#526f67"/>
+ <path d="M1355 568 1443 535l106 32M1355 584l91-34 103 34" fill="none" stroke="#f0d0a5" stroke-width="3" opacity=".6"/>
+ </g>
+ <!-- Desk surface -->
+ <path d="M0 667H1600V844H0Z" fill="url(#wood)" stroke="#39251e" stroke-width="3"/><rect y="667" width="1600" height="177" fill="url(#grain)"/><path d="M0 842H1600V900H0Z" fill="url(#edge)"/>
+ <path d="M0 669H1600" stroke="#b88e60" stroke-width="2" opacity=".7"/>
+ <!-- CRT body, screen aligns with live layer x 434..1011, y 300..650. -->
+ <g filter="url(#shadow)">
+ <rect x="372" y="249" width="784" height="502" rx="31" fill="#101719" stroke="#101918" stroke-width="9"/>
+ <rect x="363" y="235" width="789" height="512" rx="26" fill="url(#cabinet)" stroke="#7b8073" stroke-width="4"/>
+ <rect x="393" y="266" width="648" height="418" rx="29" fill="#0f191c" stroke="#6b7064" stroke-width="6"/>
+ <rect x="404" y="275" width="625" height="398" rx="26" fill="url(#bezel)" stroke="#181e20" stroke-width="4"/>
+ <rect x="426" y="292" width="587" height="365" rx="39" fill="#111b1e" stroke="#121e20" stroke-width="10"/>
+ <rect x="434" y="300" width="571" height="349" rx="31" fill="url(#glass)" stroke="#62695f" stroke-width="2"/>
+ <rect x="1049" y="277" width="81" height="415" rx="9" fill="#222827" stroke="#656f65" stroke-width="3"/>
+ <g fill="url(#knob)" stroke="#8b9388" stroke-width="1.6"><circle cx="1090" cy="333" r="29"/><circle cx="1090" cy="403" r="29"/></g>
+ <path d="M1080 318l20 30M1097 382l-12 41" stroke="#a2aea3" stroke-width="5" stroke-linecap="round"/>
+ <rect x="1064" y="446" width="54" height="113" rx="2" fill="url(#vents)" stroke="#686d60" stroke-width="2"/>
+ <rect x="1064" y="582" width="17" height="57" rx="3" fill="#1b2524" stroke="#555d55" stroke-width="2"/><rect x="1065" y="597" width="15" height="13" rx="2" fill="#b1b2a4"/>
+ <rect x="1094" y="583" width="15" height="15" rx="2" fill="#9e4236"/><rect x="1094" y="604" width="15" height="15" rx="2" fill="#357352"/><rect x="1094" y="625" width="15" height="15" rx="2" fill="#526885"/>
+ <rect x="409" y="697" width="628" height="23" rx="4" fill="#313a35" stroke="#58645c" stroke-width="2"/>
+ <rect x="451" y="705" width="62" height="7" rx="2" fill="#152220"/><rect x="995" y="705" width="20" height="6" rx="2" fill="#a8dd78"/>
+ </g>
+ <!-- Console, controller, cable, no brand identifier -->
+ <g filter="url(#smallshadow)"><path d="M553 196 931 196 956 221 962 253H528l6-32z" fill="url(#console)" stroke="#49493f" stroke-width="3"/><ellipse cx="745" cy="207" rx="88" ry="9" fill="#696b61" stroke="#c6c1ac" stroke-width="2"/><rect x="589" y="235" width="75" height="12" rx="3" fill="#303c38"/><rect x="822" y="235" width="75" height="12" rx="3" fill="#303c38"/><circle cx="933" cy="226" r="4" fill="#93c276"/>
+ <path d="M432 793c-30-9-48-38-35-57 9-13 29-12 48-9l56 3 39-6c24-2 43 15 48 34 5 18-5 38-21 38-17 0-42-29-53-30l-54 5c-6 21-14 27-28 22z" fill="url(#console)" stroke="#56584e" stroke-width="3"/>
+ <path d="M450 739v28m-14-14h28" stroke="#27312c" stroke-width="9" stroke-linecap="round"/><circle cx="537" cy="739" r="5" fill="#d7ab68"/><circle cx="550" cy="751" r="5" fill="#85956f"/><circle cx="537" cy="763" r="5" fill="#8c4c46"/><circle cx="525" cy="751" r="5" fill="#617794"/>
+ <path d="M492 729c-16-26-6-51 37-65" stroke="#181b17" stroke-width="4" fill="none"/></g>
+ <rect width="1600" height="900" filter="url(#noise)" opacity=".045" style="mix-blend-mode:soft-light"/>
+ <rect width="1600" height="900" fill="url(#lamp)" opacity=".23"/>
+</svg>
+<rect x="860" y="104" width="120" height="34" rx="5" fill="#edd15b" stroke="#f8eaa6"/><text x="920" y="126" text-anchor="middle" fill="#252c25" font-size="14" font-family="sans-serif" font-weight="700">节目单</text><rect x="985" y="104" width="70" height="34" rx="5" fill="#293638" stroke="#8d9a91"/><text x="1020" y="126" fill="#eee4c9" font-size="14" text-anchor="middle" font-family="sans-serif">电台</text><g fill="#111e20" stroke="#768981" stroke-width="1"><rect x="844" y="485" width="11" height="112"/><rect x="857" y="485" width="11" height="112"/><rect x="870" y="485" width="11" height="112"/><rect x="883" y="485" width="11" height="112"/><rect x="896" y="485" width="11" height="112"/><rect x="909" y="485" width="11" height="112"/><rect x="922" y="485" width="11" height="112"/><rect x="935" y="485" width="11" height="112"/></g><g fill="#d1d1b9"><path d="M844 516h11v48h-11zM857 516h11v48h-11zM870 516h11v48h-11zM883 516h11v48h-11zM896 516h11v48h-11zM909 516h11v48h-11zM922 516h11v48h-11zM935 516h11v48h-11z"/></g><rect x="519" y="641" width="153" height="32" rx="5" fill="#293638" stroke="#b8a86a"/><text x="595.5" y="662" fill="#efe6c9" font-family="sans-serif" font-size="14" text-anchor="middle">光盘收藏架</text><text x="540" y="373" text-anchor="middle" font-family="Arial,sans-serif" fill="#ebded2" font-weight="900" font-size="38">DESIGN ARCHIVE</text><path d="M544 399 L287 330" stroke="#f3d66c" stroke-width="2.4" fill="none"/><circle cx="544" cy="399" r="9" fill="none" stroke="#f5d66b" stroke-width="2.5"/><g transform="translate(287 330)"><rect x="-16" y="-15" width="118" height="30" rx="5" fill="#111e20" stroke="#d7bd62"/><text x="1" y="5" font-size="13" font-weight="700" fill="#f1ce57" font-family="monospace">01</text><text x="22" y="5" font-size="13" font-family="sans-serif" fill="#eee5cc">电视屏幕</text></g><path d="M894 526 L931 480" stroke="#f3d66c" stroke-width="2.4" fill="none"/><circle cx="894" cy="526" r="9" fill="none" stroke="#f5d66b" stroke-width="2.5"/><g transform="translate(931 480)"><rect x="-16" y="-15" width="118" height="30" rx="5" fill="#111e20" stroke="#d7bd62"/><text x="1" y="5" font-size="13" font-weight="700" fill="#f1ce57" font-family="monospace">02</text><text x="22" y="5" font-size="13" font-family="sans-serif" fill="#eee5cc">光盘书脊</text></g><path d="M595 656 L549 622" stroke="#f3d66c" stroke-width="2.4" fill="none"/><circle cx="595" cy="656" r="9" fill="none" stroke="#f5d66b" stroke-width="2.5"/><g transform="translate(549 622)"><rect x="-16" y="-15" width="118" height="30" rx="5" fill="#111e20" stroke="#d7bd62"/><text x="1" y="5" font-size="13" font-weight="700" fill="#f1ce57" font-family="monospace">03</text><text x="22" y="5" font-size="13" font-family="sans-serif" fill="#eee5cc">收藏架</text></g><path d="M921 121 L788 155" stroke="#f3d66c" stroke-width="2.4" fill="none"/><circle cx="921" cy="121" r="9" fill="none" stroke="#f5d66b" stroke-width="2.5"/><g transform="translate(788 155)"><rect x="-16" y="-15" width="118" height="30" rx="5" fill="#111e20" stroke="#d7bd62"/><text x="1" y="5" font-size="13" font-weight="700" fill="#f1ce57" font-family="monospace">04</text><text x="22" y="5" font-size="13" font-family="sans-serif" fill="#eee5cc">节目单</text></g><path d="M1020 121 L1046 170" stroke="#f3d66c" stroke-width="2.4" fill="none"/><circle cx="1020" cy="121" r="9" fill="none" stroke="#f5d66b" stroke-width="2.5"/><g transform="translate(1046 170)"><rect x="-16" y="-15" width="118" height="30" rx="5" fill="#111e20" stroke="#d7bd62"/><text x="1" y="5" font-size="13" font-weight="700" fill="#f1ce57" font-family="monospace">05</text><text x="22" y="5" font-size="13" font-family="sans-serif" fill="#eee5cc">电台</text></g><text x="55" y="723" font-family="sans-serif" font-size="14" fill="#a8b9b0">操作位置示意 · 原创模板房间 · 非实际运行截图</text></svg>

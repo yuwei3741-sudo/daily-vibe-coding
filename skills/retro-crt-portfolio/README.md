@@ -13,9 +13,11 @@
 
 ## 使用
 
+**[完整图文教程 TUTORIAL.md](TUTORIAL.md)**：Windows / macOS 安装、Codex 调用提示词、手动修改素材、添加授权音频/PDF、手机横屏、GitHub Pages 发布及常见问题。
+
 **[下载完整 Skill ZIP](../retro-crt-portfolio.zip)**，解压后保留 `retro-crt-portfolio` 文件夹。ZIP 与下方源代码相同。
 
-把本目录完整复制到 Codex 可识别的 skills 目录（通常是用户的 `.codex/skills/retro-crt-portfolio/`），保持 `SKILL.md` 和资源目录结构。重新打开或刷新技能列表后，在 Codex 对话中调用：
+把本目录完整复制到 Codex 可识别的 skills 目录（用户级 `~/.agents/skills/retro-crt-portfolio/`，或项目级 `.agents/skills/retro-crt-portfolio/`），保持 `SKILL.md` 和资源目录结构。重新打开或刷新技能列表后，在 Codex CLI / IDE 中用 `$` 调用；ChatGPT 桌面版可通过 `@` 选择技能。
 
 ```text
 $retro-crt-portfolio
