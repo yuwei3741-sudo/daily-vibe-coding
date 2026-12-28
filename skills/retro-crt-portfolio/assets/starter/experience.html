@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1a20"><title>Design Archive</title><link rel="preload" href="media/room.svg" as="image"><link rel="stylesheet" href="style.css"></head>
+<body><main id="stage" aria-label="复古电视作品集互动展厅">
+ <div class="room" aria-hidden="true"></div>
+ <button id="screen" class="screen" aria-label="打开当前频道">
+  <div id="signal" class="signal"><div id="ident" class="ident"><div class="test-orbit"></div><b id="mainTitle">DESIGN<br>ARCHIVE</b><span id="subTitle">INTERACTIVE PORTFOLIO</span></div><img id="tvArt" alt="" hidden></div>
+  <span class="osd" id="osd">CH 00</span><span class="ready-led">● READY</span><span class="screenHint">SELECT A DISC</span>
+ </button>
+ <div id="spines" class="spines" aria-label="项目光盘"></div>
+ <header id="hud" class="hud" aria-label="导航">
+  <button class="hw" id="guideButton"><span class="glyph">▤</span><span>节目单<small>// CHANNELS</small></span></button>
+  <button class="hw" id="radioButton"><span class="glyph">◖◗</span><span>电台<small>// RADIO</small></span></button>
+  <button class="hw" id="helpButton"><span class="glyph">?</span><span>帮助<small>// FIELD GUIDE</small></span></button>
+  <a class="hw" id="pdfButton" download hidden><span class="glyph">↓</span><span>下载<small>// PDF</small></span></a>
+ </header>
+ <button id="archiveButton" class="hw archiveEntry"><span class="discIcon"></span><span>光盘收藏架<small>// DISC ARCHIVE</small></span><span class="discIcon"></span></button>
+ <div class="hw counter"><strong id="discCount">01<span>/08</span></strong><span>DISCS<small>[SYSTEM READY]</small></span></div>
+ <section id="overlay" class="overlay" role="dialog" aria-modal="true" aria-label="作品集展览" hidden>
+  <button id="back" class="back" aria-label="返回">↶</button><div id="overlayBody" class="overlayBody"></div>
+ </section>
+ <div id="notice" class="notice" role="status" aria-live="polite"></div>
+</main><script src="content.js"></script><script src="app.js"></script></body></html>

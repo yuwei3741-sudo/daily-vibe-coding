@@ -1,0 +1,4 @@
+interface:
+  display_name: "Retro CRT Portfolio"
+  short_description: "Build a tactile retro TV and disc-archive portfolio"
+  default_prompt: "Build an interactive retro CRT portfolio from my authorized project assets."
