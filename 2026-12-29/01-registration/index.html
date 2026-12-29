@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>套色 · Registration</title><style>
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;width:100%;height:100%;font-family:Arial,sans-serif;background:#302f2c}body{display:grid;place-items:center;background:radial-gradient(ellipse at 45% 34%,#5e5b51 0,#383730 55%,#282723 100%)}.press{height:100dvh;width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(13px,3vw,42px);padding:18px 18px 18px 64px;perspective:1600px}.paper{position:relative;aspect-ratio:850/1100;width:min(calc((100dvh - 40px)*850/1100),calc(100vw - 148px));box-shadow:0 1px 1px #b9ae8d,0 18px 28px #0005,0 42px 100px #0007;background:#ebdebc;touch-action:none;cursor:grab;outline:none}.paper:active{cursor:grabbing}.paper:focus-visible{outline:2px solid #e8d8ac;outline-offset:4px}canvas{display:block;width:100%;height:100%;touch-action:none}.rail{display:flex;flex-direction:column;align-items:center;gap:12px}.swatches{display:flex;flex-direction:column;gap:7px;padding:7px;background:#23221e;border:1px solid #6c6656;border-radius:7px;box-shadow:0 3px 0 #151511,0 12px 20px #0005}.tool,.ink{width:39px;height:39px;display:grid;place-items:center;border-radius:3px;padding:0;border:0;cursor:pointer;color:#eaddbe;position:relative}.ink{background:var(--ink);box-shadow:0 1px 2px #0008,inset 0 0 0 1px #fff3;transform:translateZ(0)}.ink:before{content:'';width:15px;height:15px;border:1.5px solid #f2e6cbb8;border-radius:50%;background:linear-gradient(transparent 47%,#f2e6cbb8 47% 53%,transparent 53%),linear-gradient(90deg,transparent 47%,#f2e6cbb8 47% 53%,transparent 53%)}.ink[aria-pressed=true]{outline:2px solid #ead9a9;outline-offset:3px}.ink.aligned:after{content:'';position:absolute;width:5px;height:5px;background:#f6e6b8;border-radius:50%;right:4px;bottom:4px}.tool{background:#302e27;border:1px solid #716a54;box-shadow:0 2px 0 #171611,0 6px 11px #0004}.tool svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}.tool:focus-visible,.ink:focus-visible{outline:2px solid #f1e4c4;outline-offset:3px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}@media(max-width:600px) and (orientation:portrait){.press{flex-direction:column;padding:15px 14px;gap:14px}.paper{width:min(calc((100dvh - 100px)*850/1100),calc(100vw - 28px))}.rail,.swatches{flex-direction:row}.rail{gap:10px}.swatches{gap:8px}.tool,.ink{width:35px;height:35px}}@media(max-height:420px) and (orientation:landscape){.press{padding:8px;gap:16px}.paper{width:min(calc((100dvh - 16px)*850/1100),calc(100vw - 100px))}.rail{gap:7px}.swatches{gap:5px;padding:5px}.tool,.ink{width:30px;height:30px}.tool svg{width:17px;height:17px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style></head><body><main class="press"><div class="paper" id="paper" tabindex="0" aria-label="印刷套色纸，拖动选中的油墨层，令套准十字重合；方向键细调"><canvas id="print" width="850" height="1100" aria-label="两条鱼在潮水和红日之间回旋的四色版画"></canvas></div><div class="rail" role="toolbar" aria-label="油墨版与操作"><div class="swatches" id="swatches"><button class="ink" style="--ink:#138fa2" data-layer="0" aria-pressed="true" aria-label="青色印版" title="C · 青色印版"></button><button class="ink" style="--ink:#cc3d63" data-layer="1" aria-pressed="false" aria-label="品红印版" title="M · 品红印版"></button><button class="ink" style="--ink:#d9ae2b" data-layer="2" aria-pressed="false" aria-label="黄色印版" title="Y · 黄色印版"></button><button class="ink" style="--ink:#26343b" data-layer="3" aria-pressed="false" aria-label="黑色印版" title="K · 黑色印版"></button></div><button class="tool" id="reset" aria-label="重新错版" title="重新错版"><svg viewBox="0 0 24 24"><path d="M5 6 3 11l5 1M4 11a8 8 0 1 1 3 7M19 18l2-5-5-1"/></svg></button><button class="tool" id="save" aria-label="保存当前版画" title="保存当前版画"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button></div><span class="sr" id="status" aria-live="polite"></span></main>
+<script>
+'use strict';
+// Inspired by Paper Shaders' rotated CMYK screen grids and multiplicative ink model.
+// Original Canvas2D drawing and registration mechanism. See README and attribution.
+const W=850,H=1100, cvs=document.querySelector('#print'), c=cvs.getContext('2d',{alpha:false}), sheet=document.querySelector('#paper');
+const make=()=>Object.assign(document.createElement('canvas'),{width:W,height:H});
+const source=make(),g=source.getContext('2d',{willReadFrequently:true});
+const stock=make(),s=stock.getContext('2d',{alpha:false});
+const inks=['#10a2b9','#e03c6d','#efc52a','#2b3c42'], angles=[15,75,0,45].map(a=>a*Math.PI/180), layers=inks.map(make), buttons=[...document.querySelectorAll('.ink')];
+let seed=9821;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+const P=(path,fill,stroke,width=1)=>{const p=new Path2D(path);if(fill){g.fillStyle=fill;g.fill(p)}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke(p)}return p};
+const line=(pts,col,width=1)=>{g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)g.lineTo(...pts[i]);g.strokeStyle=col;g.lineWidth=width;g.stroke()};
+function ellipse(x,y,rx,ry,fill,stroke=null,w=1){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}}
+// Drawing: original modernist woodcut-like illustration, "Tidal procession".
+function drawArt(){
+ g.save();g.beginPath();g.rect(83,85,684,922);g.clip();
+ // Red sun, its pigments evaporating into lines and paper.
+ const sun=g.createLinearGradient(0,120,0,505);sun.addColorStop(0,'#db6541');sun.addColorStop(.54,'#d75238');sun.addColorStop(1,'#ab3049');
+ ellipse(445,370,248,248,sun);
+ g.save();g.beginPath();g.ellipse(445,370,248,248,0,0,Math.PI*2);g.clip();
+ for(let j=0;j<45;j++){let y=158+j*8;g.beginPath();g.moveTo(160,y);g.bezierCurveTo(330,y-5,510,y+5,710,y);g.strokeStyle=j%5===0?'rgba(255,240,195,.72)':'rgba(255,235,184,.24)';g.lineWidth=j%5===0?1.5:.85;g.stroke()}
+ g.restore();
+ // Tidal gullies: a shallow blue swell enters from lower left and leaves through upper right.
+ const water='M-30 920 C103 708 278 695 440 744 C595 791 726 690 857 493 L880 781 C743 934 558 1013 358 957 C175 906 63 1000 -30 1118Z';
+ const sea=g.createLinearGradient(120,690,640,1040);sea.addColorStop(0,'#267b88');sea.addColorStop(.48,'#174f66');sea.addColorStop(1,'#468b88');P(water,sea);
+ g.save();g.clip(new Path2D(water));
+ for(let j=-8;j<44;j++){const d=j*9.3;let path=`M-40 ${840+d} C135 ${680+d} 268 ${680+d} 429 ${735+d} C618 ${804+d} 765 ${679+d} 894 ${456+d}`;P(path,null,j%7===0?'#f1cd8c':j%3===0?'#d4dbb3':'#7db3aa',j%7===0?2.2:.8)}
+ g.restore();
+ // White cut-wave shapes & fine contour lines, intentionally directional.
+ for(let j=0;j<13;j++){const d=j*8;P(`M${55-d*.54} ${667+d} C${154-d*.18} ${550+d*.42} ${222+d*.2} ${589+d*.4} ${315+d*.5} ${637+d*.7}`,null,'#538b8b',j%4===0?2.0:.8)}
+ for(let j=0;j<10;j++){const d=j*7;P(`M${628+d*.38} ${483+d*3} Q${729+d*.12} ${468+d*3.1} 787 ${366+d*3.4}`,null,'#266878',j%4===0?1.9:.8)}
+ // Sparse bubbles are aligned to the currents, not generic animation particles.
+ const bubbles=[[146,509,12],[188,488,7],[151,467,4],[622,805,12],[656,779,6],[684,754,4],[706,702,10],[725,663,4],[273,859,8],[239,881,4],[195,882,12],[555,175,5],[568,151,9]];
+ for(const [x,y,r] of bubbles){ellipse(x,y,r,r,null,'#387f85',1.6);ellipse(x-r*.17,y-r*.21,r*.35,r*.35,'#519998')}
+ // fish silhouettes built in local geometry; one large warm koi and an opposite cold one.
+ fish(414,563,-.79,1.16,false);fish(480,825,2.75,.84,true);
+ // a tiny stipple of foam over sea, excluding main bodies by positioning outside.
+ for(let i=0;i<190;i++){let x=98+rnd()*650,y=915+rnd()*68;if(rnd()<.5)ellipse(x,y,.7+rnd()*1.3,.7+rnd()*.6,'rgba(255,245,213,.55)')}
+ g.restore();
+ // A print border with tiny corner cuts; halftone stops here.
+ g.strokeStyle='#554237';g.lineWidth=1.2;g.strokeRect(83.5,85.5,683,921);
+}
+function fish(x,y,angle,scale,cold){
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(scale,scale);g.lineJoin='round';g.lineCap='round';
+ const ink=cold?'#1f4c5e':'#512e39', edge=cold?'#235a64':'#a34431', pale=cold?'#c6ce9b':'#f8ce79', finLight=cold?'#79bbb0':'#dc764a', finDark=cold?'#397e88':'#ae3b43';
+ const tail='M-176 15 C-217 -13 -267 -75 -329 -90 C-309 -44 -314 -1 -282 25 C-314 49 -322 87 -313 119 C-251 94 -210 48 -174 36 Z';
+ const tailGrad=g.createLinearGradient(-340,-90,-170,95);tailGrad.addColorStop(0,finLight);tailGrad.addColorStop(.75,finDark);tailGrad.addColorStop(1,pale);P(tail,tailGrad,ink,2.4);
+ g.save();g.clip(new Path2D(tail));for(let i=0;i<23;i++){const t=i/22, yy=-100+230*t;P(`M-174 25 C-238 ${10+(yy-10)*.40} -297 ${yy*.8} -335 ${yy}`,null,i%4===0?ink:pale,i%4===0?1.9:1.05)}g.restore();
+ const topFin='M-132 -45 C-115 -79 -62 -112 16 -139 C8 -112 28 -79 69 -64 L59 -30Z';P(topFin,finLight,ink,2.3);g.save();g.clip(new Path2D(topFin));for(let i=0;i<15;i++){P(`M${-135+i*14} -38 Q${-130+i*10} -90 ${-75+i*7} -146`,null,i%3===0?ink:pale,i%3===0?1.7:.85)}g.restore();
+ const lowerFin='M-50 49 C-87 83 -103 124 -94 151 C-47 136 -9 96 17 58 L51 44Z';P(lowerFin,finDark,ink,2);g.save();g.clip(new Path2D(lowerFin));for(let i=0;i<16;i++){P(`M${-46+i*7} 44 Q${-68+i*7} 100 ${-108+i*6} 153`,null,i%4===0?ink:pale,i%4===0?1.65:.9)}g.restore();
+ const body='M-184 17 C-155 -28 -107 -64 -25 -77 C67 -90 133 -63 183 -23 C207 -4 221 11 218 26 C214 46 166 66 115 77 C19 99 -105 67 -184 42 Q-205 30 -184 17Z';
+ const grad=g.createLinearGradient(0,-90,0,88);grad.addColorStop(0,cold?'#397f82':'#bc5c35');grad.addColorStop(.23,cold?'#79b1a4':'#d4803c');grad.addColorStop(.6,cold?'#ced1a7':'#efb85a');grad.addColorStop(1,cold?'#eae2bc':'#f3cf7b');P(body,null,'#fff5d9',8);P(body,grad,ink,3.8);
+ g.save();g.clip(new Path2D(body));
+ // The scale field is a lattice that tapers into head and tail. Each cell has a dark lip and a warm rim.
+ for(let row=0;row<10;row++){let yy=-74+row*17.5;for(let col=0;col<15;col++){
+ let xx=-183+col*22+(row%2)*11;if(xx>117)continue;
+ const fade=.66+.34*Math.sin(Math.PI*(xx+185)/330),rr=15.5*fade;
+ g.beginPath();g.moveTo(xx-rr*.7,yy-rr*.83);g.quadraticCurveTo(xx+rr*.9,yy,xx-rr*.7,yy+rr*.83);g.strokeStyle=ink;g.lineWidth=2.65;g.stroke();
+ g.beginPath();g.moveTo(xx-rr*.65+3,yy-rr*.72);g.quadraticCurveTo(xx+rr*.65,yy,xx-rr*.65+3,yy+rr*.72);g.strokeStyle=pale;g.lineWidth=1.4;g.stroke();
+ if((row+col)%5===0)ellipse(xx-1,yy,1.55,1.15,pale);
+ }}
+ P('M-180 39 C-103 58 -30 75 65 62',null,pale,2.2);
+ // Irregular highlights on the back like actual fish pigmentation.
+ for(let i=0;i<21;i++){let xx=-152+i*12,y0=-43-19*Math.cos((xx+15)/105);P(`M${xx} ${y0} q8 -4 13 0`,null,pale,.65)}
+ g.restore();
+ // Gill plate: no scales on the head. Draw a raised contour and small mouth.
+ P('M104 -56 Q148 -59 188 -23 Q229 12 218 26 Q207 51 148 69 Q121 46 121 17 Q128 -20 104 -56Z',cold?'#9dc1aa':'#dfa05a',ink,2.1);
+ P('M118 -48 Q151 -13 146 15 Q143 39 151 60',null,ink,2.8);P('M125 -45 Q158 -13 153 15 Q150 37 158 58',null,pale,1.5);
+ // Eye detail and barbels, fine edge line.
+ ellipse(180,-9,13,12,pale,ink,2.1);ellipse(182,-9,7.2,7.2,ink);ellipse(183,-11,2.2,2.2,'#f7deb1');
+ P('M200 13 Q213 7 218 15 M204 22 Q217 20 217 28 M216 23 Q241 19 255 31 M215 28 Q240 36 244 50',null,ink,1.8);
+ // Secondary pectoral fin sits on the body and partly behind the cheek.
+ const pector='M85 28 C58 33 21 76 15 105 C56 96 89 66 105 42Z';P(pector,finLight,ink,2.4);g.save();g.clip(new Path2D(pector));for(let i=0;i<10;i++)P(`M91 33 Q${64+i*3} ${60+i*2} ${16+i*5} 110`,null,i%3===0?ink:pale,i%3===0?1.5:.75);g.restore();g.restore();
+}
+function makeStock(){
+ const img=s.createImageData(W,H);seed=4217;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let i=(y*W+x)*4;let n=(rnd()-.5)*13+Math.sin(x*.038+y*.029)*.65;let vignette=-2.4*Math.hypot((x-W/2)/W,(y-H/2)/H);let fiber=rnd()<.018?-8:0;img.data[i]=236+n+vignette+fiber;img.data[i+1]=225+n+vignette+fiber;img.data[i+2]=198+n+vignette+fiber;img.data[i+3]=255}s.putImageData(img,0,0);
+ s.globalAlpha=.25;s.strokeStyle='#726247';s.lineWidth=.45;for(let i=0;i<2400;i++){let x=rnd()*W,y=rnd()*H;s.beginPath();s.moveTo(x,y);s.lineTo(x+1+rnd()*3,y+(rnd()-.5)*2);s.stroke()}s.globalAlpha=1;
+ // Blind emboss, crop and registration reference marks at four ends of stock.
+ const marks=[[61,61],[789,61],[61,1031],[789,1031]];
+ s.strokeStyle='#776d55';s.lineWidth=.9;for(const [x,y] of marks){s.beginPath();s.arc(x,y,12,0,Math.PI*2);s.moveTo(x-19,y);s.lineTo(x+19,y);s.moveTo(x,y-19);s.lineTo(x,y+19);s.stroke()}
+ // actual paper edges only, no overlay copy.
+ s.strokeStyle='rgba(130,113,80,.25)';s.strokeRect(.5,.5,W-1,H-1);
+}
+function separations(){
+ const rgba=g.getImageData(0,0,W,H).data;
+ // Equivalent printing concept: sample a rotated screen-cell center and extract alpha-aware CMYK.
+ // Paper Shaders rotates channel grids by 15/75/0/45 degrees and multiplies inks over stock;
+ // this independent implementation makes the separations physical Canvas2D sheets.
+ for(let k=0;k<4;k++){
+ const ctx=layers[k].getContext('2d');ctx.fillStyle=inks[k];const a=angles[k],co=Math.cos(a),si=Math.sin(a),step=4.1;
+ for(let v=-200;v<200;v++)for(let u=-200;u<200;u++){
+   const xx=(u+.5)*step,yy=(v+.5)*step;const x=xx*co-yy*si+W/2,y=xx*si+yy*co+H/2;
+   if(x<80||x>770||y<81||y>1010)continue;
+   const idx=(Math.floor(y)*W+Math.floor(x))*4,alpha=rgba[idx+3]/255;if(alpha<.02)continue;
+   const r=rgba[idx]/255,b=rgba[idx+2]/255,gr=rgba[idx+1]/255,m=Math.max(r,gr,b),black=1-m;
+   const coverage=(k===3?black:m<1e-5?0:(m-[r,gr,b][k])/m)*alpha;
+   if(coverage<.016)continue;
+   const radius=step*Math.sqrt(coverage)*.596*(.95+.11*rnd());
+   ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+ }
+ // ink plate marks move with each actual separation; small reference colors at the foot.
+ ctx.lineWidth=1.55;ctx.strokeStyle=inks[k];for(const [x,y] of [[61,61],[789,61],[61,1031],[789,1031]]){ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.moveTo(x-14,y);ctx.lineTo(x+14,y);ctx.moveTo(x,y-14);ctx.lineTo(x,y+14);ctx.stroke()}
+ let x=388+k*23,y=1045;ctx.fillRect(x,y,16,9);ctx.globalAlpha=.55;ctx.fillRect(x,y+12,16,5);ctx.globalAlpha=.25;ctx.fillRect(x,y+20,16,4);ctx.globalAlpha=1;
+ }
+}
+seed=1503;drawArt();makeStock();seed=3927;separations();
+let offsets=[{x:-16,y:10},{x:13,y:-13},{x:7,y:12},{x:0,y:0}], selected=0, drag=null, raf=0, motion=0;
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function compose(){raf=0;c.globalCompositeOperation='source-over';c.drawImage(stock,0,0);c.globalCompositeOperation='multiply';for(let k=0;k<4;k++)c.drawImage(layers[k],offsets[k].x,offsets[k].y);c.globalCompositeOperation='source-over';}
+function request(){if(!raf)raf=requestAnimationFrame(compose)}
+function updateIndicators(){buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===selected));b.classList.toggle('aligned',Math.hypot(offsets[i].x,offsets[i].y)<.1)});}
+function setLayer(k){selected=k;updateIndicators();document.querySelector('#status').textContent=['青色','品红','黄色','黑色'][k]+'印版';}
+function clamp(n){return Math.max(-58,Math.min(58,n))}
+function align(k){offsets[k]={x:0,y:0};updateIndicators();request();document.querySelector('#status').textContent='印版已套准';}
+function local(e){let b=cvs.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
+// Hover does not disturb the plates; a real pointer gesture changes their registration.
+sheet.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;let p=local(e);if(!drag){motion++;drag={id:e.pointerId,p,from:{...offsets[selected]},layer:selected};sheet.setPointerCapture(e.pointerId);sheet.focus({preventScroll:true})}});
+sheet.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=local(e),k=drag.layer;offsets[k]={x:clamp(drag.from.x+p.x-drag.p.x),y:clamp(drag.from.y+p.y-drag.p.y)};request();updateIndicators()});
+function release(e){if(!drag||e.pointerId!==drag.id)return;const k=drag.layer;drag=null;if(Math.hypot(offsets[k].x,offsets[k].y)<=7)align(k);else updateIndicators()}
+sheet.addEventListener('pointerup',release);sheet.addEventListener('pointercancel',release);sheet.addEventListener('lostpointercapture',release);
+sheet.addEventListener('dblclick',()=>align(selected));buttons.forEach((b,i)=>{b.addEventListener('click',()=>setLayer(i));b.addEventListener('dblclick',()=>align(i))});
+sheet.addEventListener('keydown',e=>{let d=e.shiftKey?5:1,o=offsets[selected];if(e.key==='ArrowLeft')o.x=clamp(o.x-d);else if(e.key==='ArrowRight')o.x=clamp(o.x+d);else if(e.key==='ArrowUp')o.y=clamp(o.y-d);else if(e.key==='ArrowDown')o.y=clamp(o.y+d);else if(e.key==='Enter'||e.key===' '){align(selected)}else if(/^[1-4]$/.test(e.key)){setLayer(+e.key-1)}else return;e.preventDefault();updateIndicators();request()});
+function shuffle(){const run=++motion;const start=offsets.map(o=>({...o}));const end=[{x:-12-rnd()*11,y:8+rnd()*10},{x:9+rnd()*12,y:-10-rnd()*12},{x:6+rnd()*11,y:8+rnd()*12},{x:0,y:0}];if(reduced){offsets=end;request();updateIndicators();return}const t0=performance.now();function animate(t){if(run!==motion)return;let q=Math.min(1,(t-t0)/450);q=1-Math.pow(1-q,3);offsets=start.map((v,i)=>({x:v.x+(end[i].x-v.x)*q,y:v.y+(end[i].y-v.y)*q}));request();updateIndicators();if(q<1)requestAnimationFrame(animate)}requestAnimationFrame(animate)}
+document.querySelector('#reset').addEventListener('click',shuffle);
+document.querySelector('#save').addEventListener('click',()=>{compose();cvs.toBlob(blob=>{if(!blob)return;let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='registration-print.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)},'image/png')});
+compose();updateIndicators();
+</script></body></html>

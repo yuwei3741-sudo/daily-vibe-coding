@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b6afa1">
+<title>盐花 · Salt Bloom</title>
+<style>
+:root{color-scheme:light;--ink:#46453d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background-color:#bcb6aa;background-image:radial-gradient(ellipse at 30% 12%,#eee8d9 0,rgba(229,222,207,.65) 28%,transparent 75%),linear-gradient(130deg,#d5ccba,#84837c);font-family:system-ui,sans-serif;display:grid;place-items:center}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.45'/%3E%3C/svg%3E")}
+main{position:relative;display:grid;place-items:center;width:min(70vmin,670px);aspect-ratio:1}
+.tile{position:relative;isolation:isolate;width:100%;height:100%;border-radius:1.9%;background:linear-gradient(145deg,#597170,#1c3030 24%,#111b1b 55%,#334141 95%);padding:1.1%;box-shadow:0 4px 2px #202b2caa,0 13px 0 -2px #26302f,0 16px 8px -1px #44443f88,12px 26px 27px -7px #131b19a0,42px 68px 75px -32px #191e1960;transform:perspective(1500px) rotateX(3deg) rotateZ(-3deg);touch-action:none;}
+.tile:before{content:"";position:absolute;inset:0;border:1px solid #a1ad9d75;border-radius:inherit;pointer-events:none}
+canvas{display:block;width:100%;height:100%;border-radius:1.1%;touch-action:none;cursor:crosshair;background:#172f2e;box-shadow:inset 1px 1px 3px #c8c9a33b}
+.tile:after{content:"";position:absolute;inset:1.1%;border-radius:1.1%;pointer-events:none;box-shadow:inset 2px 2px 3px #b7cac032,inset -2px -2px 5px #0006; background:linear-gradient(147deg,#e8ffea0e 0%,#eff7d306 19%,transparent 29%,transparent 75%,#c5d3d307 87%,transparent);mix-blend-mode:screen}
+.controls{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:3}
+button{display:grid;place-items:center;width:43px;height:43px;border:1px solid #ffffff80;color:var(--ink);background:#eae4d8af;border-radius:50%;box-shadow:inset 0 1px 0 #fff9,0 3px 5px #403d3021;backdrop-filter:blur(7px);cursor:pointer}
+button:hover{background:#eee9dc;transform:translateY(-1px)}
+button:focus-visible{outline:2px solid #7b714a;outline-offset:3px}
+button:active{transform:translateY(1px)}
+button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){main{width:min(88vw,76vh)}.tile{transform:rotate(-2deg)}.controls{right:14px;bottom:14px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main aria-label="盐花：在陶瓷表面触碰或拖动以培育结晶">
+<div class="tile">
+<canvas id="tile" width="520" height="520" tabindex="0" aria-label="黑釉陶瓷结晶画布；触碰或拖动种下盐花，也可按空格种植"></canvas>
+</div>
+</main>
+<div class="controls">
+<button id="pause" aria-label="暂停结晶" title="暂停 / 继续" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+<button id="clear" aria-label="重置陶瓷" title="重置"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 7M4 4v6h6"/></svg></button>
+<button id="save" aria-label="保存陶瓷图像" title="保存"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button>
+</div>
+<script>
+/*
+ Gray–Scott reaction–diffusion; 9-point Laplacian and explicit Euler integration
+ adapted from MIT-licensed Moshe Malka, reaction-diffusion/engine.js
+ https://github.com/moshejs/reaction-diffusion/tree/64172e42ef187ba65d42c2edb80d97e5a2fb0e51
+ See LICENSE-UPSTREAM.txt. Original CPU solver, glaze/facet rendering, interface.
+*/
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
+const N=260,L=N*N;
+let U=new Float32Array(L),V=new Float32Array(L),A=new Float32Array(L),B=new Float32Array(L);
+const left=new Int32Array(N),right=new Int32Array(N);
+for(let i=0;i<N;i++){left[i]=Math.max(0,i-1);right[i]=Math.min(N-1,i+1)}
+const R=N*2,img=ctx.createImageData(R,R),pix=img.data,noise=new Float32Array(L), glaze=new Float32Array(L),facet=new Float32Array(L),mineral=new Float32Array(L);
+let seed=25319;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+ let p=y*N+x,a=x/N,b=y/N;
+ noise[p]=random()-.5;
+ glaze[p]=Math.sin(a*14+b*17+Math.sin(b*12)*1.3)*1.2+Math.sin(a*47-b*30)*.6+Math.sin(a*3-b*12)*1.6;
+ facet[p]=Math.sin((x+y*.55)*2.7)*.5+.5;
+ mineral[p]=random();
+}
+const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+function clear(){U.fill(1);V.fill(0);A.fill(1);B.fill(0)}
+function plant(cx,cy,r=5){
+ const a=Math.floor(cx),b=Math.floor(cy); r=Math.max(1,Math.round(r));
+ for(let y=Math.max(0,b-r-1);y<Math.min(N,b+r+2);y++)for(let x=Math.max(0,a-r-1);x<Math.min(N,a+r+2);x++){
+  const d=Math.hypot(x-cx,y-cy),m=clamp((r+1-d)*.55+noise[y*N+x]*.17,0,1);
+  if(m>0){const p=y*N+x; V[p]=Math.max(V[p],.54*m);U[p]=Math.min(U[p],1-.68*m)}
+ }
+}
+function evolve(n){
+ for(let t=0;t<n;t++){
+  for(let y=0;y<N;y++){
+   const p0=y*N, up=left[y]*N, dn=right[y]*N;
+   for(let x=0;x<N;x++){
+    const p=p0+x,l=left[x],r=right[x],u=U[p],v=V[p],uvv=u*v*v;
+    const lu=-u+.2*(U[p0+l]+U[p0+r]+U[up+x]+U[dn+x])+.05*(U[up+l]+U[up+r]+U[dn+l]+U[dn+r]);
+    const lv=-v+.2*(V[p0+l]+V[p0+r]+V[up+x]+V[dn+x])+.05*(V[up+l]+V[up+r]+V[dn+l]+V[dn+r]);
+    const f=.036+glaze[p]*.00033,k=.0585;
+    A[p]=clamp(u+.9*lu-uvv+f*(1-u),0,1);
+    B[p]=clamp(v+.35*lv+uvv-(f+k)*v,0,1);
+   }
+  }
+  [U,A]=[A,U];[V,B]=[B,V];
+ }
+}
+// Fine fixed mineral grains at double the simulation grid resolution.
+const texture=new Float32Array(R*R),grain=new Float32Array(R*R),baseR=new Float32Array(R*R),baseG=new Float32Array(R*R),baseB=new Float32Array(R*R);
+for(let y=0;y<R;y++)for(let x=0;x<R;x++){
+ const i=y*R+x,a=x/R,b=y/R,p=(y>>1)*N+(x>>1);
+ const diag=(a*.62+b*.85-.26),shine=Math.exp(-diag*diag*30)*10;
+ const refl=Math.exp(-((a-.15)**2*2+(b-.03)**2*13))*17;
+ const n=(random()-.5)*5+glaze[p];
+ baseR[i]=13+shine+refl+n;baseG[i]=28+shine+refl+n;baseB[i]=29+shine*.8+refl+n;
+ // Small interlocking facet directions and occasional pin-point mineral reflections.
+ const sa=(x+y*.64)/3.4,sb=(x*.67-y)/4.7;
+ const f=sa-Math.floor(sa),g=sb-Math.floor(sb);
+ texture[i]=(random()-.5)*34+(f<.12||g<.11?23: -2)+(f+g>.97&&f+g<1.10?18:0);
+ grain[i]=random();
+}
+function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+// Stable, angular microcrystals anchored to the reaction field, not floating particles.
+const grains=[];
+for(let q=0;q<21500;q++){
+ const x=3+random()*(R-6),y=3+random()*(R-6);
+ grains.push([x,y,(Math.round(random()*5)*Math.PI/3),1.5+random()*5,random()]);
+}
+function render(){
+ for(let y=0;y<R;y++){
+  const gy=y*.5,iy=y>>1,dy=gy-iy,yn=right[iy];
+  for(let x=0;x<R;x++){
+   const gx=x*.5,ix=x>>1,dx=gx-ix,xn=right[ix],i=y*R+x,j=i*4;
+   const q=iy*N+ix,p00=V[q],p10=V[iy*N+xn],p01=V[yn*N+ix],p11=V[yn*N+xn];
+   const z=p00*(1-dx)*(1-dy)+p10*dx*(1-dy)+p01*(1-dx)*dy+p11*dx*dy;
+   const vx=(p10-p00)*(1-dy)+(p11-p01)*dy,vy=(p01-p00)*(1-dx)+(p11-p10)*dx;
+   const tex=texture[i],rand=grain[i];
+   const weight=smooth(.048,.114,z+tex*.00048),core=smooth(.10,.29,z);
+   const slope=clamp((-vx*.88-vy*.57)*12,-.55,.55);
+   const surface=.51+core*.22+slope*.65;
+   const mineral=tex*(.90+core*.28);
+   const glint=(rand>.986?54:0)*core;
+   const sr=(156+core*70)*surface+mineral+glint,sg=(148+core*69)*surface+mineral+glint,sb=(119+core*70)*surface+mineral+glint;
+   const rim=smooth(.019,.054,z)*.11;
+   pix[j]=baseR[i]*(1-weight)+sr*weight+rim*49;
+   pix[j+1]=baseG[i]*(1-weight)+sg*weight+rim*49;
+   pix[j+2]=baseB[i]*(1-weight)+sb*weight+rim*35;pix[j+3]=255;
+  }
+ }
+ ctx.putImageData(img,0,0);
+ // A mineral deposit has discrete faceted grains. V sets local coverage and size;
+ // the bevel's appearance is fixed in tile space and changes only by growth.
+ for(const [x,y,angle,size,hue] of grains){
+  const z=V[(y>>1)*N+(x>>1)];
+  if(z<.072 || hue>clamp((z-.045)*4.9,0,.91))continue;
+  const len=size*clamp(z*4,.33,1.24),w=len*(.23+hue*.26),c=Math.cos(angle),s=Math.sin(angle);
+  const ax=x+c*len,ay=y+s*len,bx=x-c*len,by=y-s*len;
+  const cx=x-s*w,cy=y+c*w,dx=x+s*w,dy=y-c*w;
+  ctx.fillStyle=hue<.28?'rgba(226,215,173,.73)':hue<.53?'rgba(167,192,179,.70)':'rgba(233,229,201,.79)';
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(cx,cy);ctx.lineTo(bx,by);ctx.lineTo(dx,dy);ctx.closePath();ctx.fill();
+  ctx.fillStyle=hue<.53?'rgba(70,105,99,.44)':'rgba(122,104,68,.48)';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(dx,dy);ctx.closePath();ctx.fill();
+ }
+}
+
+clear();
+// A sparse diagonally composed starting specimen; the viewer can add their own.
+[[73,65,4],[89,74,3],[104,62,2],[65,86,3],[105,107,4],[122,118,3],[155,151,3],[184,184,2]].forEach(q=>plant(...q));
+evolve(670);render();
+let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,paused=reduced,steps=0,last=performance.now(),paint=false,lastPos=null;
+const pauseButton=document.querySelector('#pause');
+function setPause(val){paused=val;pauseButton.setAttribute('aria-pressed',String(paused));pauseButton.setAttribute('aria-label',paused?'继续结晶':'暂停结晶');pauseButton.innerHTML=paused?'<svg viewBox="0 0 24 24"><path d="m9 5 10 7-10 7z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>'}
+setPause(paused);
+function frame(now){
+ if(!paused&&now-last>=40&&!document.hidden){evolve(4);render();last=now;steps+=4}
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+function coords(e){
+ // Invert the CSS-transformed square using the known planar rotation (perspective tilt is small).
+ const box=canvas.getBoundingClientRect(), rad=innerWidth<=600?-2*Math.PI/180:-3*Math.PI/180;
+ const dx=e.clientX-(box.left+box.width/2),dy=e.clientY-(box.top+box.height/2);
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ return [(dx*Math.cos(rad)+dy*Math.sin(rad))/w*N+N/2,(-dx*Math.sin(rad)+dy*Math.cos(rad))/h*N+N/2]
+}
+function drawSeed(e){
+ const pos=coords(e),r=3+(e.pressure||.45)*3;
+ if(lastPos){const dx=pos[0]-lastPos[0],dy=pos[1]-lastPos[1],d=Math.hypot(dx,dy);
+ if(d<3)return;
+ const n=Math.ceil(d/3);for(let i=1;i<=n;i++)plant(lastPos[0]+dx*i/n,lastPos[1]+dy*i/n,r);
+ }else plant(pos[0],pos[1],r);
+ lastPos=pos; if(paused){evolve(reduced?45:6);render()}
+}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;paint=true;lastPos=null;canvas.setPointerCapture(e.pointerId);drawSeed(e)});
+canvas.addEventListener('pointermove',e=>{if(paint)drawSeed(e)});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{paint=false;lastPos=null});
+canvas.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();plant(N*(.2+random()*.6),N*(.2+random()*.6),5);if(paused){evolve(55);render()}}});
+pauseButton.addEventListener('click',()=>setPause(!paused));
+document.querySelector('#clear').addEventListener('click',()=>{clear();render()});
+document.querySelector('#save').addEventListener('click',()=>{
+ const c=document.createElement('canvas');c.width=c.height=1040;const o=c.getContext('2d');o.imageSmoothingQuality='high';o.drawImage(canvas,0,0,1040,1040);
+ c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='salt-bloom.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)},'image/png');
+});
+</script>
+</body>
+</html>
