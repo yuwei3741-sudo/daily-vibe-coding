@@ -13,6 +13,10 @@
 
 - [光隙 · Instant Film](projects/instant-film-camera/) — 透明机械拍立得、十二种胶片滤镜、连续出片与记忆墙（含使用画面与教程）。
 
+## 可复用 Skill
+
+- [Retro CRT Portfolio · 复古电视作品集 Skill](skills/retro-crt-portfolio/) — 可安装的 Codex Skill + 可独立运行的静态模板。[图文教程](skills/retro-crt-portfolio/TUTORIAL.md) · [下载 ZIP](skills/retro-crt-portfolio.zip)
+
 ## 如何体验
 
 下载或克隆仓库，通常双击每日作品目录内的 `index.html` 即可体验。有模块或三维素材的作品（如废稿展）需启动本地静态服务器，具体见各项目 README。
