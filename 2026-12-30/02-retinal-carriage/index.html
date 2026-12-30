@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10191d"><title>余像车窗 · Retinal Carriage</title>
+<style>
+:root{color-scheme:dark;--amber:#f7c789;--steel:#809391;--deep:#111b20}
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;overflow-x:hidden;background:#101719;color:#c4c6b9}
+body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 53% -25%,#596055 0%,#263537 35%,#172326 60%,#0d1519 100%);font-family:system-ui,sans-serif;position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.48' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+.stage{position:relative;width:min(92vw,1220px);margin:clamp(22px,4vh,46px) auto;display:grid;gap:clamp(12px,2.8vh,28px)}
+.stage::before{content:"";position:absolute;left:-100vw;right:-100vw;top:-16px;height:2px;background:linear-gradient(90deg,#213033,#53605b 50%,#213033);opacity:.76;box-shadow:0 4px 9px #061014}
+.window{position:relative;padding:clamp(18px,3.4vw,46px);border:1px solid #78847b;border-bottom-color:#253335;border-radius:clamp(36px,6vw,84px);background:linear-gradient(158deg,#87918a 0%,#4a595a 12%,#283b40 46%,#55686b 81%,#243034 100%);box-shadow:0 20px 48px #0008,inset 0 2px 2px #e9f1d6a0,inset 1px -2px 4px #050e12,0 3px 1px #020609}
+.window::before{content:"";position:absolute;inset:clamp(6px,1.2vw,16px);border-radius:inherit;border:1px solid #111d22;box-shadow:inset 0 2px 3px #071417b0,0 1px 1px #aeb7a0a0;pointer-events:none}
+.window::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:repeating-linear-gradient(0deg,#a0b6b007 0 1px,#050f140a 1px 2px);mix-blend-mode:screen}
+.pane{position:relative;overflow:hidden;isolation:isolate;border-radius:clamp(24px,4.4vw,62px);border:clamp(5px,.85vw,12px) solid #152229;background:#090e15;box-shadow:0 0 0 1px #879b92,0 1px 4px 4px #080d17a0,inset 0 1px 18px #000;touch-action:none;cursor:grab}
+.pane:active{cursor:grabbing}
+#view{display:block;width:100%;height:auto;aspect-ratio:1200/440;background:#071627}
+.glass{position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 3px 18px #0009,inset 0 -8px 22px #030d12b0,inset 0 0 0 1px #b2d0c246;background:linear-gradient(112deg,transparent 0 8%,#badfee0a 8.3% 9%,transparent 9.4% 71%,#f6d7a10c 71.4% 73%,transparent 73.5%),linear-gradient(180deg,#b0ccbe0c,transparent 25%);mix-blend-mode:screen}
+.slit{position:absolute;left:50%;width:1px;top:0;bottom:0;pointer-events:none;background:linear-gradient(0deg,#ffd9a5c4,#ffd9a526 30%,#ffd9a526 70%,#ffd9a5c4);box-shadow:0 0 7px #f3c37140;opacity:.8}
+.slit::before,.slit::after{content:"";position:absolute;left:-6px;width:13px;height:3px;background:#e9b469;box-shadow:0 0 9px #e9b469a0}.slit::before{top:0}.slit::after{bottom:0}
+.screw{position:absolute;width:clamp(10px,1.4vw,18px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,#b5b9a4,#65736e 48%,#203235 83%);box-shadow:0 1px 2px #081619,inset 0 1px 1px #d2d6c0;z-index:2}
+.screw::after{content:"";position:absolute;width:55%;height:1.5px;top:50%;left:22.5%;background:#263638;transform:rotate(35deg);box-shadow:0 1px #d5dcc17a}
+.s1{top:18%;left:1.25%}.s2{top:18%;right:1.25%}.s3{bottom:18%;left:1.25%}.s4{bottom:18%;right:1.25%}
+.latch{position:absolute;top:5px;left:50%;width:9%;height:clamp(5px,1vw,12px);transform:translateX(-50%);border-radius:5px;background:linear-gradient(#a8a797,#50625b 45%,#273a3b 60%,#879083);box-shadow:0 2px 2px #091419;border:1px solid #64726a}
+.deck{position:relative;border-radius:clamp(16px,2.8vw,32px);background:linear-gradient(180deg,#233237,#101c20 54%,#243439);box-shadow:0 18px 30px #0004,inset 0 1px #69817b,inset 0 -1px #050b0e;border:1px solid #445450;padding:clamp(12px,2vw,25px);display:flex;align-items:center;gap:clamp(11px,2.5vw,36px)}
+.film{position:relative;min-width:0;flex:1;padding:clamp(9px,1.5vw,15px) clamp(5px,.65vw,9px);border-radius:4px;background:#171a17;overflow:hidden;box-shadow:0 4px 12px #000c,inset 0 1px #737565,inset 0 -1px #878771}
+.film::before,.film::after{content:"";position:absolute;left:7px;right:7px;height:clamp(4px,.8vw,9px);background:repeating-linear-gradient(90deg,#c2b8a2 0 7px,transparent 7px 13px);opacity:.9;mask-image:linear-gradient(90deg,transparent,#000 1.5% 98.5%,transparent);pointer-events:none}.film::before{top:3px}.film::after{bottom:3px}
+#film{display:block;width:100%;height:auto;aspect-ratio:1800/360;border:1px solid #a4957a;box-shadow:0 0 4px #000;background:#11232e}
+.controls{width:clamp(122px,14vw,164px);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:center;justify-items:center;position:relative}
+.dial{width:clamp(52px,6.8vw,86px);aspect-ratio:1;grid-column:span 3;position:relative;background:repeating-conic-gradient(from 2deg,#506362 0deg 3deg,#233738 4deg 7deg,#89958b 8deg 9deg,#293d3e 10deg 13deg);border-radius:50%;border:1px solid #82938c;box-shadow:0 5px 8px #0008,0 0 0 5px #111e22,inset 0 2px 1px #c1cbbb;touch-action:none;cursor:ew-resize}
+.dial::before{content:"";position:absolute;inset:13%;border-radius:50%;background:radial-gradient(circle at 32% 23%,#738784,#3a5151 46%,#203237 90%);border:1px solid #a6b6a650;box-shadow:inset 0 0 7px #141e23}
+.dial i{position:absolute;left:calc(50% - 2px);top:10%;width:4px;height:32%;border-radius:5px;background:linear-gradient(#ffdea7,#cd8b45);box-shadow:0 0 4px #d8aa6d;transform-origin:2px 125%;transform:rotate(var(--dial,40deg))}
+.controls button{appearance:none;width:clamp(36px,4vw,49px);height:clamp(34px,3.6vw,44px);display:grid;place-items:center;color:#c2d0c2;border:1px solid #637471;border-radius:9px;background:linear-gradient(150deg,#5c706d,#2a3b40 58%,#1c2d32);box-shadow:0 2px 3px #0007,inset 0 1px #b0b7a6a0;cursor:pointer;font-size:0;padding:9px}
+.controls button:hover{color:#ffe0a9;border-color:#c7a46d}
+.controls button:active{transform:translateY(2px);box-shadow:inset 0 1px 4px #0008}
+.controls button:focus-visible,.dial:focus-visible,.pane:focus-visible{outline:2px solid #f2c079;outline-offset:3px}
+.controls button svg{width:100%;height:100%;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#play{color:#ffd7a0}
+#play svg .resume{display:none}#play[data-paused="true"] svg .pause{display:none}#play[data-paused="true"] svg .resume{display:block}
+.light{position:absolute;top:4px;right:3px;width:5px;height:5px;border-radius:50%;background:#ffd19b;box-shadow:0 0 8px 2px #ffc66b88}
+#play[data-paused="true"]~.light{background:#8e9a91;box-shadow:none}
+#export.saved{color:#ffde92}
+.status{position:absolute;bottom:-18px;right:1px;opacity:0;font-size:11px;pointer-events:none}
+@media(max-width:600px) and (orientation:portrait){.stage{width:95vw;gap:17px;margin:24px auto}.window{padding:15px;border-radius:28px}.pane{border-radius:17px;border-width:5px}.screw{width:8px}.s1,.s3{left:1%}.s2,.s4{right:1%}.deck{padding:10px;gap:9px;display:grid;grid-template-columns:1fr}.film{padding:10px 5px}.controls{grid-template-columns:repeat(4,1fr);justify-content:center;align-items:center;width:min(260px,100%);margin:3px auto 0;gap:14px}.dial{grid-column:span 1;width:50px}.controls button{width:42px;height:40px}.light{right:0;top:0}#film{aspect-ratio:1800/400}}
+@media(max-height:540px) and (orientation:landscape){.stage{width:min(86vw,calc(100svh * 1.40));margin:7px auto;gap:7px}.window{padding:clamp(12px,4vh,24px);border-radius:35px}.pane{border-width:5px;border-radius:21px}.deck{padding:7px 12px;gap:9px;border-radius:14px}.film{padding:8px 5px}.film::before,.film::after{height:4px;top:2px}.film::after{top:auto;bottom:2px}.controls{width:100px;gap:5px}.dial{width:42px}.controls button{width:29px;height:27px;padding:6px}.light{right:0;top:1px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head>
+<body>
+<main class="stage" aria-label="交互式时间摄影装置">
+  <div class="window"><i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i><i class="latch"></i>
+   <div class="pane" id="pane" tabindex="0" aria-label="横向拖动车窗以改变摄影速度"><canvas id="view" width="1200" height="440" aria-label="流动的夜色城市"></canvas><div class="glass"></div><div class="slit"></div></div>
+  </div>
+  <section class="deck" aria-label="时间曝光胶片">
+    <div class="film"><canvas id="film" width="1800" height="360" aria-label="实时狭缝曝光胶片"></canvas></div>
+    <div class="controls">
+      <div class="dial" id="dial" role="slider" tabindex="0" aria-label="车速" aria-valuemin="-3" aria-valuemax="3" aria-valuenow="1"><i></i></div>
+      <button id="play" title="暂停 / 继续" aria-label="暂停 / 继续" data-paused="false"><svg viewBox="0 0 24 24"><g class="pause"><path d="M9 5v14M15 5v14"/></g><g class="resume"><path d="M8 5l11 7-11 7Z"/></g></svg></button>
+      <button id="reset" title="清空曝光" aria-label="清空曝光"><svg viewBox="0 0 24 24"><path d="M4 8V3m0 5h5M4.5 8A8 8 0 1 1 4 15"/></svg></button>
+      <button id="export" title="保存无界面胶片" aria-label="保存无界面胶片"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button><i class="light"></i>
+    </div><span class="status" aria-live="polite" id="status"></span>
+  </section>
+ </main>
+<script>
+(()=>{"use strict";
+const W=1200,H=440,FW=1800,FH=360;
+const view=document.querySelector('#view'), ctx=view.getContext('2d',{alpha:false}), film=document.querySelector('#film'), f=film.getContext('2d',{alpha:false});
+const newCanvas=(w,h)=>{let c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const scene=newCanvas(W,H), c=scene.getContext('2d',{alpha:false}), history=newCanvas(FW,FH), hctx=history.getContext('2d',{alpha:false});
+const sky=newCanvas(W,H), sx=sky.getContext('2d');
+function rng(seed){return()=>{seed=(Math.imul(1664525,seed)+1013904223)|0;return(seed>>>0)/4294967296}}
+const rnd=rng(123030), rand=(lo,hi)=>lo+rnd()*(hi-lo), pick=a=>a[Math.floor(rnd()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mod=(a,m)=>((a%m)+m)%m;
+function fill(g,color,x,y,w,h){g.fillStyle=color;g.fillRect(x,y,w,h)}
+function line(g,col,x,y,x2,y2,w=1){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
+function light(g,x,y,r,col,alpha=1){let gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(1,'transparent');g.save();g.globalAlpha=alpha;g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r);g.restore()}
+function gradient(g,x1,y1,x2,y2,stops){let a=g.createLinearGradient(x1,y1,x2,y2);stops.forEach(([p,col])=>a.addColorStop(p,col));return a}
+// Atmospheric sky and hand-built skyline, no external image or imported asset.
+fill(sx,gradient(sx,0,0,0,H,[[0,'#06162e'],[.28,'#17375c'],[.52,'#4d6774'],[.70,'#857367'],[.79,'#34505b'],[1,'#152c3d']]),0,0,W,H);
+light(sx,880,212,268,'#d9a46768',.72);light(sx,160,100,300,'#335b9d80',.5);
+const moon=sx.createRadialGradient(905,91,1,905,91,34);moon.addColorStop(0,'#f4d7a3');moon.addColorStop(.44,'#eac9a4');moon.addColorStop(.5,'#e8ca9a60');moon.addColorStop(1,'#e8ca9a00');fill(sx,moon,865,51,80,80);
+for(let i=0;i<56;i++){let x=rand(0,W),y=rand(9,150),r=rand(.25,.95);sx.globalAlpha=rand(.15,.6);sx.fillStyle='#e7d5ba';sx.beginPath();sx.arc(x,y,r,0,Math.PI*2);sx.fill()}sx.globalAlpha=1;
+for(let i=0;i<40;i++){let x=rand(-380,W),y=rand(90,255),ww=rand(120,520);sx.fillStyle=gradient(sx,x,y,x+ww,y,[[0,'#34506900'],[.55,'#557d831a'],[1,'#3e5b7000']]);sx.beginPath();sx.ellipse(x+ww/2,y,ww/2,rand(2,9),0,0,Math.PI*2);sx.fill()}
+let hills=[{y:247,c:'#304963',a:25},{y:258,c:'#263e57',a:18}];for(let l of hills){sx.fillStyle=l.c;sx.beginPath();sx.moveTo(0,300);for(let x=0;x<=W+20;x+=20){sx.lineTo(x,l.y+Math.sin(x/83)*l.a*.4+Math.sin(x/180)*l.a*.6+rand(-4,4))}sx.lineTo(W,320);sx.closePath();sx.fill()}
+fill(sx,gradient(sx,0,295,0,H,[[0,'#283d50'],[.34,'#234659'],[1,'#102535']]),0,295,W,H);
+// Photographic multilayer scenery: repeatable panoramas with individual architectural structures.
+function skyline(width,depth){
+ const L=newCanvas(width,H),g=L.getContext('2d');let x=-20;
+ const distant=depth===0, baseline=distant?286:302;
+ while(x<width+20){
+  const ww=Math.round(rand(distant?18:34,distant?75:118)), bh=Math.round(rand(distant?18:23,distant?117:184));
+  let y=baseline-bh, shade=distant?pick(['#233b53','#2a4258','#31485a','#233b4f']):pick(['#10283a','#162d3e','#283c47','#243740','#253c4d']);
+  fill(g,shade,x,y,ww,bh);fill(g,distant?'#53707b40':'#73828250',x,y,1.5,bh);
+  fill(g,'#0514207c',x+ww-4,y,4,bh);
+  if(rnd()>.68){let b=rand(5,ww*.45);fill(g,shade,x+ww*.2,y-rand(4,18),b,18);line(g,'#70868a66',x,y,x+ww,y)}
+  if(rnd()>.86){line(g,'#506570',x+ww*.75,y,x+ww*.75,y-23,1.5);fill(g,'#bd746f',x+ww*.75-1,y-23,2,2)}
+  const col=Math.max(2,Math.round(ww/(distant?10:14))), row=Math.floor((bh-10)/(distant?9:12)), unit=ww/col;
+  for(let r=0;r<row;r++)for(let j=0;j<col;j++){
+   let wx=x+j*unit+unit*.27, wy=y+6+r*(distant?9:12), lit=rnd()>(distant?.66:.71);
+   let w0=unit*rand(.40,.57),h0=distant?rand(2.2,4.5):rand(4,6.5);
+   fill(g,lit?pick(distant?['#ba9b7c','#8ba4a7','#cfb182','#e9bd87']:['#e2b879','#f0cc93','#ad9579','#7bafbc','#e8a96b','#9bafad']):'#061c2f91',wx,wy,w0,h0);
+   if(lit&&!distant&&rnd()>.48)light(g,wx+w0*.55,wy+h0*.4,7,'#e0b57444',.45);
+   if(!distant){line(g,'#020e1d90',wx+w0*.65,wy,wx+w0*.65,wy+h0,.7)}
+  }
+  if(!distant && rnd()>.55){for(let i=1;i<5;i++){let yy=y+bh/5*i;fill(g,'#adc3b11e',x,yy,ww,1);fill(g,'#081c27',x,yy+1,ww,1.5)}}
+  // Narrow lit shop front with striped blinds, structural pillars and canopy.
+  if(!distant&&rnd()>.51){let sx=x+3,sw=ww-7,sy=baseline-18;fill(g,'#061921',sx,sy,sw,18);fill(g,'#dab87a',sx,sy+3,sw,8);for(let k=0;k<sw;k+=rand(8,14))fill(g,'#173036',sx+k,sy+2,2,13);light(g,sx+sw/2,sy+6,25,'#eab37056',.55);fill(g,'#4a605c',sx-2,sy-2,sw+4,2);}
+  if(!distant&&rnd()>.8){let bx=x+ww*.67,by=y+rand(10,Math.max(11,bh-48));fill(g,'#edaa7840',bx-2,by-2,8,39);fill(g,'#f0bf87',bx,by,4,34);for(let j=1;j<6;j++)fill(g,'#8f5451',bx,by+j*6,4,1);light(g,bx+2,by+17,22,'#f7b27655',.45)}
+  x+=ww+rand(distant?1:3,distant?6:12);
+ }
+ // Physical waterfront quay and its broken columns of reflected light.
+ if(!distant){fill(g,'#142a36',0,304,width,8);line(g,'#d4ab7c5e',0,305,width,305,1);
+ for(let j=0;j<width;j+=rand(7,27)){let col=pick(['#d9a8756b','#c78e6952','#73a7b467','#375d8040','#edc79670']);let bottom=rand(35,105),xx=j;for(let y=311;y<311+bottom;y+=rand(2,5)){const w=rand(2,14)*(1+(y-311)/145);g.globalAlpha=(1-(y-311)/bottom)*rand(.1,.65);fill(g,col,xx+rand(-9,9),y,w,rand(1,2.5))}}
+ g.globalAlpha=1;for(let k=0;k<width;k+=rand(17,37)){fill(g,'#061a23',k,299,2,12);if(rnd()>.76){fill(g,'#e7bd80',k+1,298,2,2);light(g,k+1,299,11,'#ffd6a05c',.5)}}}
+ return L;
+}
+const far=skyline(3600,0), city=skyline(4400,1);
+// Signature Art-Deco tower, drawn in the middle ground atop solid urban mass.
+const middle=city.getContext('2d');function tower(x){let g=middle,y=98,w=66;fill(g,'#192f42',x,y+26,w,178);fill(g,'#263f4f',x+8,y+10,w-16,16);fill(g,'#314c58',x+21,y,w-42,10);fill(g,'#111e2c',x+w-7,y+26,7,178);line(g,'#be9c74a0',x+8,y+25,x+w-8,y+25,1.8);for(let row=0;row<12;row++)for(let i=0;i<5;i++){let col=pick(['#c8ae83','#e7bd8b','#426473','#10283d']);fill(g,col,x+8+i*10,y+34+row*12,5,7)}line(g,'#7899a2',x+w/2,y,x+w/2,y-26);fill(g,'#f6b98c',x+w/2-1,y-26,2,3)}
+tower(810);tower(2700);
+const waterfront=newCanvas(3500,H),wf=waterfront.getContext('2d');
+for(let x=0;x<3500;x+=rand(140,270)){let y=rand(335,365);line(wf,'#142b37',x,y,x+rand(70,150),y-2,2.2);fill(wf,'#061b25a0',x,y,3,48);light(wf,x-1,y-2,19,'#edbb8655');fill(wf,'#edba80',x-3,y-3,6,2.5)}
+// Distant truss bridge + sparse industrial utility gantries, low enough to expose the skyline.
+const bridge=newCanvas(4900,H),br=bridge.getContext('2d');
+function truss(x,width,y){fill(br,'#071821',x,y,width,8);line(br,'#50707a90',x,y,x+width,y,1);let height=24,step=38;for(let j=0;j<width;j+=step){line(br,'#122e38',x+j,y,x+j+step*.5,y-height,1.5);line(br,'#142b34',x+j+step*.5,y-height,x+j+step,y,1.6);if(j%152===0)fill(br,'#11242c',x+j,y,8,46)}line(br,'#36535b',x+19,y-height,x+width-18,y-height,1.2)}
+truss(260,590,335);truss(2190,770,340);
+const closer=newCanvas(4500,H),cl=closer.getContext('2d');for(let x of [1270,2940,3910]){fill(cl,'#0b1e29',x,0,13,H);fill(cl,'#27414b',x+1,0,2,H);fill(cl,'#0b1f29',x-10,100,33,6);line(cl,'#1a3440',x+8,98,x+115,59,2);line(cl,'#0e2634',x+10,104,x-70,68,1.8);fill(cl,'#172d35',x-6,269,24,12);cl.globalAlpha=.85;fill(cl,'#35525b',x-4,271,2,9);cl.globalAlpha=1}
+// Persistent photographic texture generated locally. Fine silver grain, not a moving overlay.
+const grain=newCanvas(240,180),ng=grain.getContext('2d');let gd=ng.createImageData(240,180);for(let i=0;i<gd.data.length;i+=4){let z=rnd()*255;gd.data[i]=z;gd.data[i+1]=z;gd.data[i+2]=z;gd.data[i+3]=rand(8,35)}ng.putImageData(gd,0,0);
+const grainPattern=c.createPattern(grain,'repeat');
+function wrap(g,img,offset){let t=mod(offset,img.width);g.drawImage(img,-t,0);for(let x=img.width-t;x<W;x+=img.width)g.drawImage(img,x,0)}
+function renderScene(pos){
+ c.drawImage(sky,0,0);
+ wrap(c,far,pos*.22);
+ // atmospheric depth veil between layers
+ fill(c,gradient(c,0,120,0,302,[[0,'#698f9300'],[1,'#7b9c9d12']]),0,120,W,182);
+ wrap(c,city,pos*.68);wrap(c,bridge,pos*.82);wrap(c,waterfront,pos*.95);
+ // layered glass, streaks on dark river and near railway ballast 
+ c.globalAlpha=.50;for(let y=367;y<440;y+=5){let shift=mod(pos*1.35+y*7,180);line(c,'#142b36',-shift,y,W,y,1+(y%3)*.4);}c.globalAlpha=1;
+ fill(c,gradient(c,0,359,0,H,[[0,'#12313b00'],[.4,'#0b192780'],[1,'#06131e']]),0,359,W,81);
+ line(c,'#091c26',0,383,W,375,8);line(c,'#52696e',0,383,W,375,1.2);
+ line(c,'#061522',0,422,W,412,17);line(c,'#647677',0,420,W,410,1.1);
+ for(let x=-mod(pos*1.7,84);x<W;x+=84){line(c,'#071926',x,420,x-51,440,5);line(c,'#243d43',x-2,421,x-53,440,1)}
+ wrap(c,closer,pos*1.65);
+ c.globalCompositeOperation='overlay';c.fillStyle=grainPattern;c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
+ const vign=c.createRadialGradient(W*.51,H*.47,H*.36,W*.51,H*.47,W*.59);vign.addColorStop(0,'#00000000');vign.addColorStop(1,'#05142196');fill(c,vign,0,0,W,H);
+}
+let position=912, speed=1.15, write=0, samples=0, exposureRate=120, last=performance.now(), accumulator=0, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, paused=reduced;
+const dial=document.querySelector('#dial'),play=document.querySelector('#play'),status=document.querySelector('#status');
+function renderWindow(){renderScene(position);ctx.drawImage(scene,0,0)}
+function addSlice(n=2){n=Math.min(FW,n);const sw=2;let first=Math.min(FW-write,n);hctx.drawImage(scene,W/2-sw/2,0,sw,H,write,0,first,FH);if(first<n)hctx.drawImage(scene,W/2-sw/2,0,sw,H,0,0,n-first,FH);write=(write+n)%FW;samples=Math.min(FW,samples+n)}
+function renderFilm(){f.fillStyle='#0a1921';f.fillRect(0,0,FW,FH);if(samples===FW){f.drawImage(history,write,0,FW-write,FH,0,0,FW-write,FH);if(write)f.drawImage(history,0,0,write,FH,FW-write,0,write,FH)}else if(samples>0)f.drawImage(history,0,0,samples,FH,FW-samples,0,samples,FH)}
+function speedSet(v){speed=clamp(v,-3,3);dial.style.setProperty('--dial',(speed/3)*135+'deg');dial.setAttribute('aria-valuenow',speed.toFixed(2));}
+function pauseSet(v){paused=v;play.dataset.paused=String(v);play.setAttribute('aria-pressed',String(v));}
+function reset(){write=0;samples=0;hctx.fillStyle='#0a1921';hctx.fillRect(0,0,FW,FH);renderFilm();accumulator=0;status.textContent='已清空胶片'}
+function preExpose(){// Fill the welcome film with actual chronological sample columns, not fabricated streaks.
+ for(let n=0;n<180;n++){renderScene(position-1150+n*6.44);addSlice(10)}
+ renderWindow();renderFilm()
+}
+preExpose();speedSet(speed);pauseSet(paused);
+let dragging=false, dxLast=0, dtLast=0,dialing=false,dialLast=0;
+const pane=document.querySelector('#pane');
+pane.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;dragging=true;dxLast=e.clientX;dtLast=performance.now();pane.setPointerCapture(e.pointerId);e.preventDefault()});
+pane.addEventListener('pointermove',e=>{if(!dragging)return;let dx=e.clientX-dxLast,now=performance.now(),dt=clamp(now-dtLast,12,100);dxLast=e.clientX;dtLast=now;let displacement=-dx*(W/pane.getBoundingClientRect().width)*1.25;position+=displacement;speedSet(speed*.62+clamp(displacement/dt*1.2,-3,3)*.38);renderWindow();addSlice(Math.max(1,Math.min(12,Math.round(dt*exposureRate/1000))));renderFilm()});
+function endDrag(){dragging=false}pane.addEventListener('pointerup',endDrag);pane.addEventListener('pointercancel',endDrag);pane.addEventListener('lostpointercapture',endDrag);
+dial.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;dialing=true;dialLast=e.clientX;dial.setPointerCapture(e.pointerId);e.preventDefault()});
+dial.addEventListener('pointermove',e=>{if(!dialing)return;speedSet(speed+(e.clientX-dialLast)*.045);dialLast=e.clientX});
+const endDial=()=>{dialing=false};dial.addEventListener('pointerup',endDial);dial.addEventListener('pointercancel',endDial);dial.addEventListener('lostpointercapture',endDial);
+function saveFilm(){const out=newCanvas(1920,448),a=out.getContext('2d');fill(a,'#151915',0,0,1920,448);fill(a,'#a29980',54,43,1812,362);a.drawImage(film,55,44,1810,360);for(let x=20;x<1900;x+=27){a.fillStyle='#dfd4bb';a.beginPath();a.roundRect(x,13,13,17,2);a.roundRect(x,418,13,17,2);a.fill()}out.toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),link=document.createElement('a');link.download='retinal-carriage.png';link.href=u;link.click();setTimeout(()=>URL.revokeObjectURL(u),1000);document.querySelector('#export').classList.add('saved');status.textContent='胶片已保存';setTimeout(()=>document.querySelector('#export').classList.remove('saved'),700)},'image/png')}
+play.addEventListener('click',()=>pauseSet(!paused));
+document.querySelector('#reset').addEventListener('click',reset);
+document.querySelector('#export').addEventListener('click',saveFilm);
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();pauseSet(!paused)}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();speedSet(speed+(e.key==='ArrowRight'?.25:-.25));if(paused){position+=speed*14;renderWindow();addSlice(3);renderFilm()}}else if(e.key.toLowerCase()==='r')reset();else if(e.key.toLowerCase()==='s')saveFilm()});
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches)pauseSet(true)});
+function tick(now){const dt=Math.min(45,now-last);last=now;if(!paused&&!dragging){position+=speed*dt*.18;renderWindow();accumulator+=dt*exposureRate/1000;let n=Math.floor(accumulator);if(n>=1){addSlice(n);accumulator-=n;renderFilm()}}requestAnimationFrame(tick)}requestAnimationFrame(tick);
+})();
+</script>
+</body></html>

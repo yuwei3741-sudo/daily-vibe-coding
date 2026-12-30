@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>巡灯 · Lantern Survey</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d2cbbd}
+body{font-family:system-ui,sans-serif;display:grid;place-items:center;touch-action:none;background:radial-gradient(ellipse at 47% 37%,#e7e0d3,#d1c8b9 60%,#a49b8b 105%)}
+.stage{width:min(98vw, calc(94vh * 1.58));aspect-ratio:1120/710;position:relative;display:grid;place-items:center}
+canvas{width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:crosshair}
+nav{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:9px}
+button{width:42px;height:42px;background:linear-gradient(135deg,#efeadc,#c7bfae);color:#514b40;box-shadow:0 2px 6px #4d41382e,inset 0 1px 0 #fff8;border:1px solid #b8aea0;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+button:hover{background:#f2ebdd}button:focus-visible{outline:2px solid #796738;outline-offset:3px}button svg{width:20px;height:20px}
+@media(max-width:600px) and (orientation:portrait){.stage{width:100vw;height:100vh;aspect-ratio:auto;overflow:hidden}.stage canvas{position:absolute;left:50%;top:50%;width:min(90vh,calc(96vw * 1.57746));height:auto;transform:translate(-50%,-50%) rotate(90deg)}nav{right:12px;bottom:12px}}
+</style></head>
+<body><div class="stage"><canvas id="gallery" width="1120" height="710" role="img" tabindex="0" aria-label="拖动灯笼探索微缩展馆。方向键移动，Home 重置。"></canvas></div>
+<nav aria-label="作品操作"><button id="reset" title="重置灯光" aria-label="重置灯光"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button><button id="save" title="保存画面" aria-label="保存画面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 6v9m-4-4 4 4 4-4M7 18h10"/></svg></button></nav>
+<script>
+/*
+visibility_polygon.js version 1.9
+
+This code is released into the public domain - attribution is appreciated but not required.
+Made by Byron Knoll.
+
+https://github.com/byronknoll/visibility-polygon-js
+*/
+
+function VisibilityPolygon(){}
+VisibilityPolygon.compute=function(d,c){for(var e=[],g=d[0],f=d[1],k=d[0],h=d[1],l=0;l<c.length;++l){for(var m=0;2>m;++m)g=Math.min(g,c[l][m][0]),f=Math.min(f,c[l][m][1]),k=Math.max(k,c[l][m][0]),h=Math.max(h,c[l][m][1]);e.push([[c[l][0][0],c[l][0][1]],[c[l][1][0],c[l][1][1]]])}--g;--f;++k;++h;e.push([[g,f],[k,f]]);e.push([[k,f],[k,h]]);e.push([[k,h],[g,h]]);e.push([[g,h],[g,f]]);g=[];f=VisibilityPolygon.sortPoints(d,e);k=Array(e.length);for(l=0;l<k.length;++l)k[l]=-1;h=[];m=[d[0]+1,d[1]];for(l=0;l<
+e.length;++l){var n=VisibilityPolygon.angle(e[l][0],d),p=VisibilityPolygon.angle(e[l][1],d),q=!1;-180<n&&0>=n&&180>=p&&0<=p&&180<p-n&&(q=!0);-180<p&&0>=p&&180>=n&&0<=n&&180<n-p&&(q=!0);q&&VisibilityPolygon.insert(l,h,d,e,m,k)}for(l=0;l<f.length;){var p=n=!1,q=l,m=e[f[l][0]][f[l][1]],r=h[0];do if(-1!=k[f[l][0]]?(f[l][0]==r&&(n=!0,m=e[f[l][0]][f[l][1]]),VisibilityPolygon.remove(k[f[l][0]],h,d,e,m,k)):(VisibilityPolygon.insert(f[l][0],h,d,e,m,k),h[0]!=r&&(p=!0)),++l,l==f.length)break;while(f[l][2]<f[q][2]+
+VisibilityPolygon.epsilon());n?(g.push(m),n=VisibilityPolygon.intersectLines(e[h[0]][0],e[h[0]][1],d,m),VisibilityPolygon.equal(n,m)||g.push(n)):p&&(g.push(VisibilityPolygon.intersectLines(e[r][0],e[r][1],d,m)),g.push(VisibilityPolygon.intersectLines(e[h[0]][0],e[h[0]][1],d,m)))}return g};
+VisibilityPolygon.computeViewport=function(d,c,e,g){for(var f=[],k=[[e[0],e[1]],[g[0],e[1]],[g[0],g[1]],[e[0],g[1]]],h=0;h<c.length;++h)if(!(c[h][0][0]<e[0]&&c[h][1][0]<e[0]||c[h][0][1]<e[1]&&c[h][1][1]<e[1]||c[h][0][0]>g[0]&&c[h][1][0]>g[0]||c[h][0][1]>g[1]&&c[h][1][1]>g[1])){for(var l=[],m=0;m<k.length;++m){var n=m+1;n==k.length&&(n=0);VisibilityPolygon.doLineSegmentsIntersect(c[h][0][0],c[h][0][1],c[h][1][0],c[h][1][1],k[m][0],k[m][1],k[n][0],k[n][1])&&(n=VisibilityPolygon.intersectLines(c[h][0],
+c[h][1],k[m],k[n]),2==n.length&&(VisibilityPolygon.equal(n,c[h][0])||VisibilityPolygon.equal(n,c[h][1])||l.push(n)))}for(n=[c[h][0][0],c[h][0][1]];0<l.length;){for(var p=0,q=VisibilityPolygon.distance(n,l[0]),m=1;m<l.length;++m){var r=VisibilityPolygon.distance(n,l[m]);r<q&&(q=r,p=m)}f.push([[n[0],n[1]],[l[p][0],l[p][1]]]);n[0]=l[p][0];n[1]=l[p][1];l.splice(p,1)}f.push([n,[c[h][1][0],c[h][1][1]]])}c=[];for(h=0;h<f.length;++h)VisibilityPolygon.inViewport(f[h][0],e,g)&&VisibilityPolygon.inViewport(f[h][1],
+e,g)&&c.push([[f[h][0][0],f[h][0][1]],[f[h][1][0],f[h][1][1]]]);f=10*VisibilityPolygon.epsilon();c.push([[e[0]-f,e[1]-f],[g[0]+f,e[1]-f]]);c.push([[g[0]+f,e[1]-f],[g[0]+f,g[1]+f]]);c.push([[g[0]+f,g[1]+f],[e[0]-f,g[1]+f]]);c.push([[e[0]-f,g[1]+f],[e[0]-f,e[1]-f]]);return VisibilityPolygon.compute(d,c)};
+VisibilityPolygon.inViewport=function(d,c,e){return d[0]<c[0]-VisibilityPolygon.epsilon()||d[1]<c[1]-VisibilityPolygon.epsilon()||d[0]>e[0]+VisibilityPolygon.epsilon()||d[1]>e[1]+VisibilityPolygon.epsilon()?!1:!0};
+VisibilityPolygon.inPolygon=function(d,c){for(var e=c[0][0],g=0;g<c.length;++g)e=Math.min(c[g][0],e),e=Math.min(c[g][1],e);for(var e=[e-1,e-1],f=0,g=0;g<c.length;++g){var k=g+1;k==c.length&&(k=0);if(VisibilityPolygon.doLineSegmentsIntersect(e[0],e[1],d[0],d[1],c[g][0],c[g][1],c[k][0],c[k][1])){var h=VisibilityPolygon.intersectLines(e,d,c[g],c[k]);if(VisibilityPolygon.equal(d,h))return!0;VisibilityPolygon.equal(h,c[g])?180>VisibilityPolygon.angle2(d,e,c[k])&&++f:VisibilityPolygon.equal(h,c[k])?180>
+VisibilityPolygon.angle2(d,e,c[g])&&++f:++f}}return 0!=f%2};VisibilityPolygon.convertToSegments=function(d){for(var c=[],e=0;e<d.length;++e)for(var g=0;g<d[e].length;++g){var f=g+1;f==d[e].length&&(f=0);c.push([[d[e][g][0],d[e][g][1]],[d[e][f][0],d[e][f][1]]])}return c};
+VisibilityPolygon.breakIntersections=function(d){for(var c=[],e=0;e<d.length;++e){for(var g=[],f=0;f<d.length;++f)if(e!=f&&VisibilityPolygon.doLineSegmentsIntersect(d[e][0][0],d[e][0][1],d[e][1][0],d[e][1][1],d[f][0][0],d[f][0][1],d[f][1][0],d[f][1][1])){var k=VisibilityPolygon.intersectLines(d[e][0],d[e][1],d[f][0],d[f][1]);2==k.length&&(VisibilityPolygon.equal(k,d[e][0])||VisibilityPolygon.equal(k,d[e][1])||g.push(k))}for(k=[d[e][0][0],d[e][0][1]];0<g.length;){for(var h=0,l=VisibilityPolygon.distance(k,
+g[0]),f=1;f<g.length;++f){var m=VisibilityPolygon.distance(k,g[f]);m<l&&(l=m,h=f)}c.push([[k[0],k[1]],[g[h][0],g[h][1]]]);k[0]=g[h][0];k[1]=g[h][1];g.splice(h,1)}c.push([k,[d[e][1][0],d[e][1][1]]])}return c};VisibilityPolygon.epsilon=function(){return 1E-7};VisibilityPolygon.equal=function(d,c){return Math.abs(d[0]-c[0])<VisibilityPolygon.epsilon()&&Math.abs(d[1]-c[1])<VisibilityPolygon.epsilon()?!0:!1};
+VisibilityPolygon.remove=function(d,c,e,g,f,k){k[c[d]]=-1;if(d==c.length-1)c.pop();else{c[d]=c.pop();k[c[d]]=d;var h=VisibilityPolygon.parent(d);if(0!=d&&VisibilityPolygon.lessThan(c[d],c[h],e,g,f))for(;0<d;){h=VisibilityPolygon.parent(d);if(!VisibilityPolygon.lessThan(c[d],c[h],e,g,f))break;k[c[h]]=d;k[c[d]]=h;var l=c[d];c[d]=c[h];c[h]=l;d=h}else for(;;){var h=VisibilityPolygon.child(d),m=h+1;if(h<c.length&&VisibilityPolygon.lessThan(c[h],c[d],e,g,f)&&(m==c.length||VisibilityPolygon.lessThan(c[h],
+c[m],e,g,f)))k[c[h]]=d,k[c[d]]=h,l=c[h],c[h]=c[d],c[d]=l,d=h;else if(m<c.length&&VisibilityPolygon.lessThan(c[m],c[d],e,g,f))k[c[m]]=d,k[c[d]]=m,l=c[m],c[m]=c[d],c[d]=l,d=m;else break}}};VisibilityPolygon.insert=function(d,c,e,g,f,k){if(0!=VisibilityPolygon.intersectLines(g[d][0],g[d][1],e,f).length){var h=c.length;c.push(d);for(k[d]=h;0<h;){d=VisibilityPolygon.parent(h);if(!VisibilityPolygon.lessThan(c[h],c[d],e,g,f))break;k[c[d]]=h;k[c[h]]=d;var l=c[h];c[h]=c[d];c[d]=l;h=d}}};
+VisibilityPolygon.lessThan=function(d,c,e,g,f){var k=VisibilityPolygon.intersectLines(g[d][0],g[d][1],e,f);f=VisibilityPolygon.intersectLines(g[c][0],g[c][1],e,f);if(!VisibilityPolygon.equal(k,f))return c=VisibilityPolygon.distance(k,e),e=VisibilityPolygon.distance(f,e),c<e;var h=0;VisibilityPolygon.equal(k,g[d][0])&&(h=1);var l=0;VisibilityPolygon.equal(f,g[c][0])&&(l=1);d=VisibilityPolygon.angle2(g[d][h],k,e);e=VisibilityPolygon.angle2(g[c][l],f,e);return 180>d?180<e?!0:e<d:d<e};
+VisibilityPolygon.parent=function(d){return Math.floor((d-1)/2)};VisibilityPolygon.child=function(d){return 2*d+1};VisibilityPolygon.angle2=function(d,c,e){d=VisibilityPolygon.angle(d,c);c=VisibilityPolygon.angle(c,e);c=d-c;0>c&&(c+=360);360<c&&(c-=360);return c};VisibilityPolygon.sortPoints=function(d,c){for(var e=Array(2*c.length),g=0;g<c.length;++g)for(var f=0;2>f;++f){var k=VisibilityPolygon.angle(c[g][f],d);e[2*g+f]=[g,f,k]}e.sort(function(c,d){return c[2]-d[2]});return e};
+VisibilityPolygon.angle=function(d,c){return 180*Math.atan2(c[1]-d[1],c[0]-d[0])/Math.PI};VisibilityPolygon.intersectLines=function(d,c,e,g){var f=g[0]-e[0],k=g[1]-e[1];g=c[0]-d[0];c=c[1]-d[1];var h=k*g-f*c;return 0!=h?(e=(f*(d[1]-e[1])-k*(d[0]-e[0]))/h,[d[0]-e*-g,d[1]-e*-c]):[]};VisibilityPolygon.distance=function(d,c){var e=d[0]-c[0],g=d[1]-c[1];return e*e+g*g};VisibilityPolygon.isOnSegment=function(d,c,e,g,f,k){return(d<=f||e<=f)&&(f<=d||f<=e)&&(c<=k||g<=k)&&(k<=c||k<=g)};
+VisibilityPolygon.computeDirection=function(d,c,e,g,f,k){a=(f-d)*(g-c);b=(e-d)*(k-c);return a<b?-1:a>b?1:0};
+VisibilityPolygon.doLineSegmentsIntersect=function(d,c,e,g,f,k,h,l){d1=VisibilityPolygon.computeDirection(f,k,h,l,d,c);d2=VisibilityPolygon.computeDirection(f,k,h,l,e,g);d3=VisibilityPolygon.computeDirection(d,c,e,g,f,k);d4=VisibilityPolygon.computeDirection(d,c,e,g,h,l);return(0<d1&&0>d2||0>d1&&0<d2)&&(0<d3&&0>d4||0>d3&&0<d4)||0==d1&&VisibilityPolygon.isOnSegment(f,k,h,l,d,c)||0==d2&&VisibilityPolygon.isOnSegment(f,k,h,l,e,g)||0==d3&&VisibilityPolygon.isOnSegment(d,c,e,g,f,k)||0==d4&&VisibilityPolygon.isOnSegment(d,
+c,e,g,h,l)};
+
+'use strict';
+(() => {
+const W=1120,H=710,C=document.getElementById('gallery'),ctx=C.getContext('2d',{alpha:false});
+const make=()=>{let a=document.createElement('canvas');a.width=W;a.height=H;return a};
+const table=make(), lit=make(), dim=make(), beam=make(), grain=make(), wallsLayer=make();
+let t=table.getContext('2d'), l=lit.getContext('2d'), d=dim.getContext('2d'), b=beam.getContext('2d'),w=wallsLayer.getContext('2d');
+let seed=37;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const PI=Math.PI;
+function grad(g,x1,y1,x2,y2,stops){const a=g.createLinearGradient(x1,y1,x2,y2);stops.forEach(([o,c])=>a.addColorStop(o,c));return a}
+function ellipse(g,x,y,rx,ry,fill,stroke,width=1){g.beginPath();g.ellipse(x,y,rx,ry,0,0,PI*2);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}}
+function fill(g,x,y,ww,hh,c){g.fillStyle=c;g.fillRect(x,y,ww,hh)}
+function line(g,x,y,xx,yy,c,width=1){g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);g.strokeStyle=c;g.lineWidth=width;g.stroke()}
+function poly(g,pts,c,stroke,width=1){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(c){g.fillStyle=c;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}}
+function texture(g,x,y,ww,hh,count=10000,alpha=.12){g.save();g.beginPath();g.rect(x,y,ww,hh);g.clip();for(let i=0;i<count;i++){const v=rand();fill(g,x+rand()*ww,y+rand()*hh,rand()*1.6+.3,rand()*1.8+.2,v>.5?'rgba(255,252,237,'+(rand()*alpha)+')':'rgba(52,42,26,'+(rand()*alpha)+')')}g.restore()}
+const bx=91,by=83,bw=938,bh=544;
+const rects=[
+ [91,83,938,15],[91,83,15,544],[1014,83,15,544],
+ [91,612,310,15],[488,612,541,15],
+ [330,98,19,141],[330,329,19,256],
+ [676,98,19,226],[676,417,19,195],
+ [349,223,215,17],[796,308,218,17],[106,461,147,18],[487,464,189,17],
+ [834,480,19,132]
+];
+const bounds=[[82,75],[1038,75],[1038,636],[82,636]];
+const segments=VisibilityPolygon.breakIntersections(VisibilityPolygon.convertToSegments([bounds,...rects.map(([x,y,ww,hh])=>[[x,y],[x+ww,y],[x+ww,y+hh],[x,y+hh]])]));
+function wall(g,x,y,ww,hh){
+ g.save();g.shadowColor='#342c1f96';g.shadowBlur=9;g.shadowOffsetX=5;g.shadowOffsetY=7;
+ fill(g,x,y,ww,hh,'#ad9c80');g.restore();
+ fill(g,x,y,ww,hh,grad(g,x,y,x+ww,y+hh,[[0,'#e3d6bb'],[.3,'#c9b898'],[1,'#a48f71']]));
+ fill(g,x,y,ww,1.5,'#f5e8d1');fill(g,x,y,1.5,hh,'#e9dbc2');
+ fill(g,x,y+hh-3,ww,3,'#6e5d46');fill(g,x+ww-3,y,3,hh,'#8a785d');
+ texture(g,x,y,ww,hh,Math.ceil(ww*hh/20),.23)
+}
+function frame(g,x,y,ww,hh,inside,edge='#573f2b'){
+ g.save();g.shadowBlur=10;g.shadowOffsetX=4;g.shadowOffsetY=8;g.shadowColor='#3e30247d';
+ fill(g,x,y,ww,hh,edge);g.restore();
+ fill(g,x+1,y+1,ww-2,hh-2,grad(g,x,y,x+ww,y+hh,[[0,'#e2d5b7'],[.5,'#846849'],[1,'#5d4126']]));
+ fill(g,x+5,y+5,ww-10,hh-10,'#e8ddc5');g.save();g.beginPath();g.rect(x+9,y+9,ww-18,hh-18);g.clip();inside(g,x+9,y+9,ww-18,hh-18);g.restore();
+ line(g,x+2,y+2,x+ww-2,y+2,'#f6ead0',1);
+ line(g,x+2,y+hh-2,x+ww-2,y+hh-2,'#30261a',1.5)
+}
+function blue(g,x,y,ww,hh){
+ fill(g,x,y,ww,hh,'#c7cabd');
+ const Y=y+hh*.52;
+ fill(g,x,y,ww,hh*.52,grad(g,x,y,x,Y,[[0,'#182c42'],[.6,'#4d7790'],[1,'#b9c5ba']]));
+ ellipse(g,x+ww*.72,y+hh*.24,hh*.138,hh*.138,'#ead6a0');
+ for(let j=0;j<7;j++){
+ let pts=[[x,Y+hh*j*.065]];
+ let steps=22;for(let i=0;i<=steps;i++)pts.push([x+ww*i/steps,Y+hh*j*.07+Math.sin(i*.68+j*.8)*hh*.026+rand()*hh*.045]);
+ pts.push([x+ww,y+hh],[x,y+hh]);poly(g,pts,['#849c9f','#5e7c8c','#3d677b','#2c5068','#1e475b','#183849','#132e3c'][j])
+ }texture(g,x,y,ww,hh,4000,.24)
+}
+function red(g,x,y,ww,hh){
+ fill(g,x,y,ww,hh,'#b04e37');
+ const cx=x+ww*.53,cy=y+hh*.48,rr=Math.min(ww,hh)*.46;
+ for(let i=0;i<25;i++){g.save();g.translate(cx,cy);g.rotate(-.94+i*.09);g.beginPath();g.ellipse(-rr*.16,0,rr*.82,rr*.21,0,0,2*PI);g.strokeStyle=i%4===0?'#e9b66b':'#812c26';g.lineWidth=1.4;g.stroke();g.restore()}
+ ellipse(g,cx,cy,rr*.22,rr*.22,'#e4bc76','#c78543',2);
+ for(let i=0;i<1000;i++){let xx=x+rand()*ww,yy=y+rand()*hh;fill(g,xx,yy,1.2,1.2,'rgba(255,225,168,.06)')}
+}
+function print(g,x,y,ww,hh){
+ fill(g,x,y,ww,hh,'#e7dcc1');
+ for(let i=0;i<24;i++){let r=ww*.37-i*ww*.012;
+ g.save();g.translate(x+ww*.5,y+hh*.5);g.rotate(i*.11);g.strokeStyle=i%5===0?'#a04d32':'#283333';g.lineWidth=1.5;g.strokeRect(-r,-r,r*2,r*2);g.restore()}
+ texture(g,x,y,ww,hh,1800,.16)
+}
+function grid(g,x,y,ww,hh){
+ fill(g,x,y,ww,hh,'#b9b4a0');const nx=6,ny=4;
+ for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+ let xx=x+(i+.5)*ww/nx,yy=y+(j+.5)*hh/ny,rr=Math.min(ww/nx,hh/ny)*(.28+rand()*.12);
+ ellipse(g,xx+2,yy+2,rr,rr,'#4d4a3f');
+ ellipse(g,xx,yy,rr,rr,grad(g,xx-rr,yy-rr,xx+rr,yy+rr,[[0,'#eee1c0'],[.45,'#c2ad84'],[1,'#887455']]),'#d5bc92',.5);
+ ellipse(g,xx-rr*.2,yy-rr*.22,rr*.46,rr*.46,'#dacaab');
+ }texture(g,x,y,ww,hh,1400,.16)
+}
+function leaves(g,x,y,ww,hh){
+ fill(g,x,y,ww,hh,'#233d39');
+ for(let i=0;i<17;i++){let xx=x+ww*(.12+(i%5)*.19),yy=y+hh*(.18+Math.floor(i/5)*.22);let k=rand();g.save();g.translate(xx,yy);g.rotate((i%2===0?-1:1)*(.45+k*.65));const a=ww*.085,bb=hh*.26;
+ g.beginPath();g.moveTo(0,-bb/2);g.quadraticCurveTo(a,-bb*.24,0,bb/2);g.quadraticCurveTo(-a,bb*.08,0,-bb/2);g.fillStyle=['#c2bc86','#9baf82','#6c927a','#c6c198','#708b6e'][i%5];g.fill();line(g,0,-bb*.44,0,bb*.4,'#314b3a',.55);g.restore()}
+ texture(g,x,y,ww,hh,2200,.16);
+}
+function squares(g,x,y,ww,hh){
+ fill(g,x,y,ww,hh,'#c2a36c');
+ for(let i=0;i<7;i++)for(let j=0;j<5;j++){let xx=x+ww*i/7,yy=y+hh*j/5;const c=['#e3d2a4','#9c662f','#d29a4c','#4d5243','#ad7040'][(i*3+j*2+Math.floor(rand()*3))%5];fill(g,xx,yy,ww/7+1,hh/5+1,c)}
+ g.save();g.globalCompositeOperation='multiply';for(let i=0;i<5;i++){g.beginPath();g.moveTo(x,y+hh*(i+.5)/5);g.bezierCurveTo(x+ww*.22,y+hh*.15,x+ww*.75,y+hh*.85,x+ww,y+hh*(i+.5)/5);g.strokeStyle='#dfb968';g.lineWidth=1;g.stroke()}g.restore();texture(g,x,y,ww,hh,1800,.21);
+}
+function artPlaque(g,x,y,ww,hh){
+ fill(g,x,y,ww,hh,'#e1d8bf');
+ for(let i=0;i<17;i++){let k=i/(17-1),yy=y+hh*.1+k*hh*.8;g.beginPath();g.moveTo(x+ww*.07,yy);for(let j=0;j<=90;j++){let p=j/90;g.lineTo(x+ww*.07+p*ww*.86,yy+Math.sin(p*PI*3+k*PI*2)*Math.sin(p*PI)*hh*.19)}g.strokeStyle=i%3===0?'#895e38':'#807b65';g.lineWidth=.8;g.stroke()}
+}
+function sculpture(g,x,y,r){
+ g.save();g.shadowBlur=12;g.shadowOffsetX=8;g.shadowOffsetY=9;g.shadowColor='#3c2b1b80';
+ fill(g,x-r-12,y-r-12,2*r+24,2*r+24,'#a59c86');g.restore();
+ fill(g,x-r-10,y-r-10,2*r+20,2*r+20,grad(g,x-r,y-r,x+r,y+r,[[0,'#d1c9ae'],[1,'#a9a087']]));
+ texture(g,x-r-10,y-r-10,2*r+20,2*r+20,1500,.15);
+ ellipse(g,x+3,y+4,r,r,'#756644');
+ ellipse(g,x,y,r,r,grad(g,x-r,y-r,x+r,y+r,[[0,'#f1d99b'],[.32,'#c49752'],[.65,'#95723e'],[1,'#d4a95d']]),'#e7c98c',1.2);
+ for(let i=0;i<112;i++){let a=i*2*PI/112;let p=r*.29+Math.sin(a*3)*r*.07;let rr=r*.94;line(g,x+Math.cos(a)*p,y+Math.sin(a)*p,x+Math.cos(a+.15)*rr,y+Math.sin(a+.15)*rr,i%3===0?'#f3d79a':'#9b733d',i%3===0?.8:.55)}
+ ellipse(g,x,y,r*.19,r*.19,'#725234','#d5ab68',1.5)
+ ellipse(g,x-1,y-1,r*.095,r*.095,'#b98a4c')
+}
+function stool(g,x,y,r){
+ g.save();g.shadowBlur=5;g.shadowOffsetX=3;g.shadowOffsetY=5;g.shadowColor='#3c2d1e79';
+ ellipse(g,x,y,r,r,grad(g,x-r,y-r,x+r,y+r,[[0,'#9b7750'],[1,'#6c4c2e']]));g.restore();
+ for(let i=-r+3;i<r;i+=2.4)line(g,x-Math.sqrt(r*r-i*i)*.9,y+i,x+Math.sqrt(r*r-i*i)*.9,y+i,'#b1925b66',.6);
+ ellipse(g,x,y,r,r,null,'#664527',.8)
+}
+function tag(g,x,y,n,vert=false){
+ g.save();g.translate(x,y);if(vert)g.rotate(PI/2);fill(g,0,0,25,10,'#ded7c6');for(let i=0;i<4;i++)line(g,3,2+i*1.8,4+(i%2===0?12:18),2+i*1.8,'#837968',.45);g.restore()
+}
+function setup(){
+ fill(t,0,0,W,H,grad(t,0,0,W,H,[[0,'#e5ded0'],[.55,'#d5cbbc'],[1,'#b6aa96']]));
+ texture(t,0,0,W,H,46000,.13);
+ // heavy baseboard, felt underside, raised museum shell
+ t.save();t.shadowColor='#30241f7e';t.shadowBlur=28;t.shadowOffsetX=12;t.shadowOffsetY=23;
+ fill(t,61,56,998,607,'#a69b86');t.restore();
+ poly(t,[[61,643],[1059,643],[1059,664],[61,664]],grad(t,0,643,0,666,[[0,'#93836a'],[1,'#5f5141']]));
+ poly(t,[[1046,56],[1059,56],[1059,643],[1046,643]],'#9c8f78');
+ fill(t,61,56,998,587,grad(t,61,56,1059,643,[[0,'#f4eadd'],[.5,'#d9ceba'],[1,'#b8aa91']]));
+ texture(t,61,56,998,587,22000,.22);
+ fill(t,74,69,972,569,'#756c5b');fill(t,bx,by,bw,bh,'#c7baa2');
+ // discrete gleaming mounting studs
+ for(const [x,y] of [[75,70],[1045,70],[75,632],[1045,632]]){ellipse(t,x,y,4,4,'#8c7e67');ellipse(t,x-1,y-1,3,3,'#b2aa95');line(t,x-2,y-1,x+2,y+1,'#625746',.8)}
+ fill(l,bx,by,bw,bh,grad(l,bx,by,bx+bw,by+bh,[[0,'#c7c0ad'],[.4,'#c6bba4'],[1,'#b7a98e']]));
+ for(let y=100;y<612;y+=42)line(l,bx,y,bx+bw,y,'#6b665331',.8);
+ for(let x=106;x<1015;x+=68)line(l,x,83,x,627,'#645b4733',.8);
+ texture(l,bx,by,bw,bh,40000,.17);
+ // six rooms: prints and original decorative relief studies
+ frame(l,147,127,147,84,blue);tag(l,152,215,1);
+ frame(l,149,286,105,129,red);tag(l,257,403,2,true);
+ frame(l,398,116,137,84,grid);tag(l,541,188,3);
+ frame(l,744,122,214,113,artPlaque);tag(l,746,241,4);
+ sculpture(l,501,350,60);tag(l,578,399,5);
+ frame(l,736,377,144,75,print);tag(l,739,456,6);
+ frame(l,174,515,110,69,leaves);tag(l,176,589,7);
+ frame(l,542,516,105,65,squares);tag(l,544,586,8);
+ frame(l,884,510,104,75,leaves);tag(l,887,589,9);
+ // quiet seating and a plinth in the long northern alcove
+ stool(l,601,153,15);stool(l,601,186,15);
+ stool(l,919,381,16);stool(l,919,418,16);
+ stool(l,303,548,13);
+ // brass entrance threshold and inset floor grooves
+ fill(l,401,612,87,11,grad(l,401,612,401,623,[[0,'#b49454'],[.5,'#d4ac6d'],[1,'#837141']]));
+ for(let i=0;i<5;i++)line(l,401,613+i*2,488,613+i*2,'#7d664544',.7);
+ for(const r of rects)wall(l,...r);
+ // warm-lit walls exist as a separate layer to preserve top edge contact even when shaded
+ for(const r of rects)wall(w,...r);
+ d.drawImage(lit,0,0);d.save();d.globalCompositeOperation='source-atop';fill(d,bx,by,bw,bh,'rgba(14,19,22,.78)');d.restore();
+ // subtle ambient directional gradient in the dark rooms
+ d.save();d.globalCompositeOperation='source-atop';
+ let a=d.createRadialGradient(289,95,5,400,300,850);a.addColorStop(0,'rgba(157,170,171,.08)');a.addColorStop(1,'rgba(0,0,0,.13)');fill(d,bx,by,bw,bh,a);d.restore();
+}
+setup();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pos=[430,535],target=[430,535],dragging=false,queued=false,frameCount=0;
+function acceptable(x,y){return x>bx+24&&x<bx+bw-24&&y>by+24&&y<by+bh-23&&!rects.some(([xx,yy,ww,hh])=>x>xx-15&&x<xx+ww+15&&y>yy-15&&y<yy+hh+15)}
+function closest(x,y){if(acceptable(x,y))return[x,y];let best=target.slice(),dist=Infinity;for(let r=5;r<=85;r+=5){for(let a=0;a<2*PI;a+=PI/12){let xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r;if(acceptable(xx,yy)&&Math.hypot(xx-x,yy-y)<dist){dist=Math.hypot(xx-x,yy-y);best=[xx,yy]}}if(dist!==Infinity)break}return best}
+function drawLantern(g,x,y){
+ g.save();g.translate(x,y);g.shadowColor='#0a0810aa';g.shadowBlur=9;g.shadowOffsetX=4;g.shadowOffsetY=5;
+ ellipse(g,0,0,25,25,'#695335');g.restore();
+ g.save();g.translate(x,y);
+ // radially machined brass and oxidized enamel
+ let ring=g.createRadialGradient(-9,-11,1,0,0,27);
+ [[0,'#fff4c9'],[.22,'#dfb969'],[.55,'#9e7338'],[.69,'#d9ad5e'],[.88,'#79582d'],[1,'#3e3020']].forEach(([o,c])=>ring.addColorStop(o,c));ellipse(g,0,0,24,24,ring,'#e2bc7b',.7);
+ for(let i=0;i<54;i++){let a=2*PI*i/54;line(g,Math.cos(a)*18.8,Math.sin(a)*18.8,Math.cos(a)*22,Math.sin(a)*22,i%3?'#715130':'#ffe7ab',.65)}
+ ellipse(g,0,0,18,18,'#675136','#f2d491',1.1);
+ let glow=g.createRadialGradient(-4,-5,1,0,0,16);glow.addColorStop(0,'#fffce6');glow.addColorStop(.45,'#ffe4a0');glow.addColorStop(1,'#89682b');
+ ellipse(g,0,0,15.8,15.8,glow);
+ for(let i=0;i<8;i++){let a=2*PI*i/8;line(g,Math.cos(a)*10,Math.sin(a)*10,Math.cos(a)*17,Math.sin(a)*17,'#a77e36',1.2)}
+ ellipse(g,0,0,8.8,8.8,'#fff0c5','#f2c771',.8)
+ g.beginPath();g.arc(0,0,26,PI*1.13,PI*1.87);g.strokeStyle='#583f25';g.lineWidth=3.2;g.stroke();g.beginPath();g.arc(-.4,-1,26,PI*1.13,PI*1.87);g.strokeStyle='#ddba79';g.lineWidth=1.1;g.stroke();
+ g.restore()
+}
+function visibilityMask(x,y,radius){
+ const m=VisibilityPolygon.compute([x,y],segments);
+ b.save();b.beginPath();m.forEach(([xx,yy],i)=>i?b.lineTo(xx,yy):b.moveTo(xx,yy));b.closePath();b.clip();
+ let gr=b.createRadialGradient(x,y,14,x,y,radius);gr.addColorStop(0,'rgba(255,229,168,1)');gr.addColorStop(.18,'rgba(255,231,176,.98)');gr.addColorStop(.42,'rgba(250,220,156,.72)');gr.addColorStop(.68,'rgba(251,214,139,.29)');gr.addColorStop(1,'rgba(250,211,131,0)');
+ b.fillStyle=gr;b.fillRect(x-radius,y-radius,radius*2,radius*2);b.restore()
+}
+function render(){
+ frameCount++;
+ ctx.drawImage(table,0,0);ctx.drawImage(dim,0,0);
+ b.clearRect(0,0,W,H);
+ b.save();b.globalCompositeOperation='lighter';
+ const samples=[[0,0,.32],[-4,-3,.17],[4,-3,.17],[-4,3,.17],[4,3,.17]];
+ for(const [dx,dy,weight] of samples){b.globalAlpha=weight;visibilityMask(pos[0]+dx,pos[1]+dy,470)}
+ b.restore();
+ // use the actual geometry-defined light mask to reveal the full-colour installation
+ b.save();b.globalCompositeOperation='source-in';b.drawImage(lit,0,0);
+ b.globalCompositeOperation='source-atop';fill(b,bx,by,bw,bh,'rgba(255,184,80,.10)');b.restore();
+ ctx.drawImage(beam,0,0);
+ // emphasize actual wall top edges consistently: a tiny impression of indirect bounced light
+ ctx.save();ctx.translate(0,0);
+ for(const [x,y,ww,hh] of rects){
+ let dist=Math.hypot(pos[0]-Math.max(x,Math.min(pos[0],x+ww)),pos[1]-Math.max(y,Math.min(pos[1],y+hh)));
+ let a=.035+Math.max(0,1-dist/220)*.22;
+ fill(ctx,x,y,ww,1.6,'rgba(255,238,187,'+a+')');fill(ctx,x,y,1.2,hh,'rgba(255,229,178,'+a+')')
+ }ctx.restore();
+ // close contact glow, only around the lantern
+ ctx.save();let pl=ctx.createRadialGradient(pos[0],pos[1],13,pos[0],pos[1],42);pl.addColorStop(0,'rgba(255,217,116,.38)');pl.addColorStop(1,'rgba(255,200,95,0)');ctx.fillStyle=pl;ctx.beginPath();ctx.arc(pos[0],pos[1],42,0,2*PI);ctx.fill();ctx.restore();
+ drawLantern(ctx,...pos);
+}
+function tick(){
+ queued=false;
+ let dist=Math.hypot(target[0]-pos[0],target[1]-pos[1]);
+ if(dist<.5||reduced){pos=target.slice();render();return}
+ let next=[pos[0]+(target[0]-pos[0])*.24,pos[1]+(target[1]-pos[1])*.24];
+ // no invalid origins, even when the lantern is relocated across a wall
+ pos=acceptable(...next)?next:target.slice();
+ render();if(Math.hypot(target[0]-pos[0],target[1]-pos[1])>.5)schedule();
+}
+function schedule(){if(!queued){queued=true;requestAnimationFrame(tick)}}
+function location(e){const r=C.getBoundingClientRect();const rotated=matchMedia('(max-width:600px) and (orientation:portrait)').matches;
+ if(rotated){return [(e.clientY-r.top)/r.height*W,(r.right-e.clientX)/r.width*H]}
+ return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+function move(e){let [x,y]=location(e);target=closest(x,y);schedule()}
+C.addEventListener('pointerdown',e=>{e.preventDefault();C.focus({preventScroll:true});C.setPointerCapture(e.pointerId);dragging=true;move(e)});
+C.addEventListener('pointermove',e=>{if(dragging)move(e)},{passive:true});
+C.addEventListener('pointerup',e=>{dragging=false;if(C.hasPointerCapture(e.pointerId))C.releasePointerCapture(e.pointerId)});
+C.addEventListener('pointercancel',()=>{dragging=false});
+C.addEventListener('keydown',e=>{
+ const delta={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];
+ if(delta){e.preventDefault();target=closest(target[0]+delta[0],target[1]+delta[1]);schedule()}
+ else if(e.key==='Home'){e.preventDefault();reset()}
+});
+function reset(){target=[430,535];schedule()}
+document.getElementById('reset').onclick=reset;
+document.getElementById('save').onclick=()=>{C.toBlob(blob=>{if(!blob)return;let a=document.createElement('a');let url=URL.createObjectURL(blob);a.href=url;a.download='lantern-survey.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)},'image/png')};
+window.__lantern={get position(){return pos.slice()},get target(){return target.slice()},get frames(){return frameCount},visibility:(x,y)=>VisibilityPolygon.compute([x,y],segments),acceptable};
+render();
+})();
+</script></body></html>
