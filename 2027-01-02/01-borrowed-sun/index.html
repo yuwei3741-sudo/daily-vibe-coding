@@ -1,0 +1,297 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>借日 · Borrowed Sun</title>
+<style>
+*{margin:0}body{background:#031318;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab;user-select:none;outline:none}canvas:active{cursor:grabbing}
+</style></head><body>
+<canvas tabindex="0" aria-label="借日。向外拉开一颗或一组玻璃星球，松手传递光。轻点或按方向键也能拨动。"></canvas>
+<script>
+// Borrowed Sun · handcrafted pendulum study.
+// Mechanism study: Newton's Cradle, Liam Brummitt and contributors,
+// Matter.js 0.20.0, MIT. No engine, assets or example code embedded.
+'use strict';
+const el=document.querySelector('canvas'), screenCtx=el.getContext('2d'), motion=matchMedia('(prefers-reduced-motion: reduce)');
+const {sin,cos,PI,abs,max,min,sqrt,atan2,pow,exp,asin,floor}=Math, tau=2*PI;
+const clamp=(x,a=0,b=1)=>max(a,min(b,x)), range=n=>Array.from({length:n},(_,i)=>i);
+let seed=7;function rnd(){return (seed=seed*16807%2147483647)/2147483647}
+const brass=['#271809','#835029','#e3aa5e','#fff5bd','#cd8640','#7a3917','#331e13','#996035','#f6cc87','#3d2b17'],
+ nickel=['#06151a','#3f6a6e','#f0fbda','#93bbb9','#123134','#010811','#35666c','#98b2a2','#000608'];
+let g,W,H,s,D,L,Y,R=61,cap,back,front,held=null,clock=0,still=0;
+function surface(w,h,d=1){const c=document.createElement('canvas');c.width=Math.ceil(w*d);c.height=Math.ceil(h*d);g=c.getContext('2d');g.scale(d,d);return c}
+function stops(p,cs){cs.forEach((c,i)=>p.addColorStop(i/(cs.length-1),c));return p}
+function grad(x,y,u,v,cs){return stops(g.createLinearGradient(x,y,u,v),cs)}
+function radial(x,y,r,cs){return stops(g.createRadialGradient(x,y,0,x,y,r),cs)}
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function paint(c,l){if(l){g.lineWidth=l;g.strokeStyle=c;g.stroke()}else{g.fillStyle=c;g.fill()}}
+function oval(x,y,a,b,c,l=0,r=0,i=0,j=tau){g.beginPath();g.ellipse(x,y,a,b,r,i,j);paint(c,l)}
+function dot(x,y,r,c,l){oval(x,y,r,r,c,l)}
+function line(x,y,u,v,c,l=1){g.beginPath();g.moveTo(x,y);g.lineTo(u,v);paint(c,l)}
+function local(x,y,a=0){g.save();g.translate(x,y);g.rotate(a)}
+function end(){g.restore()}
+function halo(x,y,r,col,b=1){local(x,y);g.scale(1,b);dot(0,0,r,radial(0,0,r,col));end()}
+function shaft(x,y,w,h,metal=brass){box(x,y,w,h,grad(x,y,x,y+h,metal))}
+function pin(x,y,r){dot(x,y,r+1.5,'#001318');dot(x,y,r,grad(x-r,y-r,x+r,y+r,brass));dot(x,y,r*.7,grad(x-r,y+r,x+r,y-r,nickel));dot(x-r*.17,y-r*.26,r*.28,'#fbe0a1')}
+function glint(x,y,r,c){oval(x,y,r,.62,c);oval(x,y,.65,r,c);dot(x,y,1.5,'#fffed8')}
+const xs=range(5).map(i=>(i-2)*2*R), night='#011014', ice='#92c8cb', golden='#dbac65';
+function mapPlate(){
+ seed=827;
+ const m=Y*.28,r=abs(Y)+64;
+ box(-W/2,-H/2,W,H,radial(0,0,max(H*.77,W*.58),['#123a40','#092a30','#04171d','#01090e','#010508']));
+ local(0,m,-.44);
+ for(let i=0;i<380;i++){
+  const x=(rnd()-.5)*W*1.4,y=(rnd()-.5)*H*1.5;
+  g.globalAlpha=.06+rnd()*.38;
+  oval(x,y,120+rnd()*370,18+rnd()*82,radial(x,y,200,['#30797a20','#15294200']));
+ }
+ for(let i=0;i<1700;i++){
+  const x=(rnd()-.5)*W*1.65,y=(rnd()-.5)*H*1.65;
+  g.globalAlpha=.12+rnd()*.62;
+  if(i%61)dot(x,y,.28+rnd()*.78,i%3?'#bfd5d2':'#ffe1a6');else glint(x,y,2+rnd()*4,'#c4d8d9');
+ }
+ end();
+ local(0,m);
+ for(let a of [.29,.63,.974,1,1.024,1.18,1.52,1.54,2.25])dot(0,0,a*r,'#80c9ce42',.8);
+ for(let i=0;i<360;i++){
+  local(0,0,i*PI/180);
+  line(0,-r*1.023,0,-r*(1.023+(i%30?i%5?.012:.032:.079)),i%30?'#a4d8d862':'#f8cb7ba9',i%30?.72:1.3);
+  if(i%30===0){dot(0,-r*1.13,2.3,'#eeb774');line(0,-r*.29,0,-r*.96,'#85b7b42f',.65)}
+  if(i%15===0)dot(0,-r*1.53,2.2,'#81a9ac77');end();
+ }
+ for(let i=-2;i<=2;i++)oval(0,0,r*.51,r*.976,'#7fc4c029',.8,i*.52);
+ end();
+ for(const j of [-1,1]){
+  let x=300*j;
+  shaft(x-12,min(-H/2,Y-46),24,Y+H/2+9,nickel);
+  for(let k of [-23,-16,16,23])box(x+k,-H/2,1,Y+H/2,'#cd9e5fa1');
+  for(let k=0;k<6;k++)shaft(x-(k%2?18:22),Y-57+6*k,k%2?36:44,6);
+  shaft(x-27,Y-26,54,17)
+ }
+ shaft(-368,Y-20,736,34,nickel);
+ shaft(-365,Y-15,730,7);shaft(-365,Y+8,730,5);
+ for(const j of [-1,1]){
+  local(j*340,Y-3);
+  for(let k=0;k<5;k++)shaft((k*6-12)*j-3,-23+k%2*3,6,46-k%2*6);
+  pin(j*28,0,14);end()
+ }
+ for(const x of xs){
+  for(let j of [-1,1]){
+   shaft(x+33*j-9,Y-20,18,38);pin(x+33*j,Y+11,7);
+  }
+  shaft(x-15,Y-23,30,41,nickel);
+  pin(x,Y-4,15);
+ }
+ // A low, reflective instrument bed, with a graduated sector.
+ const floorY=211;
+ box(-W/2,floorY,W,H,grad(0,floorY,0,H/2,['#061e23','#0d3034','#03171a','#010708']));
+ halo(0,252,540,['#000b','#000b','#0000'],.144);
+ oval(0,241,362,42,'#000910');
+ shaft(-362,229,724,17,nickel);
+ oval(0,246,362,37,grad(-350,0,350,0,brass));
+ oval(0,241,362,38,grad(-350,0,350,0,nickel));
+ oval(0,230,362,38,'#edc47d',2.2);
+ oval(0,228,362,38,grad(0,191,0,267,['#010d11','#558086','#12272c','#021118','#020b0f']));
+ oval(0,228,346,34,'#92bfc291',1.1);
+ for(let i=0;i<=144;i++){let t=i*PI/144;line(346*cos(t),228+34*sin(t), (i%6?338:325)*cos(t),228+(i%6?32:29)*sin(t),i%6?'#b4baaa85':'#f3c980',1)}
+ for(let x of xs)oval(x,227,51,9,'#a9bfaf7a',.85);
+ // Static grain is baked into the background rather than regenerated each frame.
+ let data=g.getImageData(0,0,back.width,back.height),p=data.data;
+ for(let i=0;i<p.length;i+=4){let v=(rnd()-.5)*8; for(let k=0;k<3;k++)p[i+k]+=v}
+ g.setTransform(1,0,0,1,0,0);g.putImageData(data,0,0)
+}
+const worlds=[['#d7d1ec','#728397','#263e56','#091723'],['#7bf5e8','#369e95','#174957','#081d2a'],['#ffdfb0','#d6884e','#9a4527','#3d181f'],['#e1bbfb','#8271b6','#50446f','#141531'],['#e9fbff','#66b4db','#305492','#111b41']];
+function planet(i){
+ const c=surface(128,128,2.5);g.translate(64,64);
+ dot(0,0,R,radial(0,0,R,['#18373a','#031416','#051015','#09292f','#215256','#081b22']));
+ seed=372+i*7;
+ for(let j=0;j<180;j++){let a=rnd()*tau,b=sqrt(rnd())*57;dot(b*cos(a),b*sin(a),rnd()*.72,'#c8e7ea99')}
+ const r=[31,36,29,33,28][i], colors=worlds[i],tilt=[.27,-.37,-.5,.12,-.2][i];
+ local(0,0,tilt);
+ function rings(start){for(let k=0;k<15;k++)oval(0,0,r+8+k*1.34,10+k*.43,k===7?'#0000':k%4===0?'#fce0a9cc':'#bc985c88',k%4?1:.9,0,start,start+PI)}
+ if(i===2||i===4)rings(PI);
+ g.save();dot(0,0,r,radial(-14,-18,r*1.69,colors));g.clip();
+ for(let j=-r;j<=r;j+=.56){
+  g.beginPath();
+  for(let x=-r;x<=r;x++){
+   let z=sqrt(max(0,r*r-j*j-x*x)),f=j+z*.20+sin(x*.14+j*.21)*1.3+sin(x*.37-j*.52)*.58;
+   g.lineTo(x,f+rnd()*.5)
+  }
+  paint(rnd()<.5?'#ffe7bd28':'#080c192e',rnd()*1.9)
+ }
+ for(let j=0;j<220;j++)dot((rnd()-.5)*2*r,(rnd()-.5)*2*r,rnd()*(i===0?3.4:1.2),rnd()<.5?'#ffe9d526':'#0108172f');
+ dot(0,0,r,radial(-r*.5,-r*.66,r*1.8,['#fff8dd66','#fff6c811','#000f1600','#000213c9','#010815ef']));
+ end();dot(0,0,r,grad(0,-r,0,r,['#feffdc','#bfe4e677','#34637622']),1);
+ if(i===2||i===4)rings(0);end();
+ // Window reflections in a thick lens.
+ oval(0,0,57,57,'#bfecee96',1.1,0,2.18,4.5);oval(0,0,56,56,'#fcdd8bbd',1.35,0,.4,1.78);
+ for(let q of [[-27,-37,18,4.6,-.66],[-39,-22,9,2.4,-1],[-11,-48,6,2,-.24],[39,25,9,2,-1]])oval(...q.slice(0,4),'#dbffff9c',0,q[4]);
+ oval(0,0,51,51,'#c2f6ff6e',4,0,-1.3,-.45);oval(0,0,54,54,'#dffcff75',1,0,-1.35,-.48);
+ dot(0,0,60,grad(-24,-59,24,58,['#f5deac','#426770','#82b2b8','#050c10','#afd2ce','#f5d5a9']),1.9);
+ glint(-26,-40,5,'#fffce2');
+ return c
+}
+const globes=range(5).map(planet);
+let balls=xs.map((x,i)=>({x,a:0,v:0,lit:0})),sun=0,flash=0;
+function resize(){
+ W=innerWidth;H=innerHeight;D=min(2,devicePixelRatio||1);
+ el.width=W*D;el.height=H*D;
+ s=min(W/(W/H<.8?920:1190),H/730);
+ W/=s;H/=s;Y=-min(478,230+max(0,H-798)*.3);L=105-Y;
+ cap=min(1.06,asin(clamp((W/2-318)/L,0,.92)));
+ for(let b of balls)b.a=clamp(b.a,-cap,cap);
+ back=surface(W,H,s*D);g.translate(W/2,H/2);mapPlate();held=null;render()
+}
+function render(){
+ g=screenCtx;g.setTransform(1,0,0,1,0,0);g.drawImage(back,0,0);g.scale(s*D,s*D);g.translate(W/2,H/2);
+ // A brass index shows the signed total displacement of the train.
+ local(0,Y*.28);
+ const dial=min(86,(abs(Y)+64)*.29);
+ g.scale(dial/86,dial/86);
+ for(let j=0;j<72;j++){
+  local(0,0,j*tau/72);
+  line(0,-83,0,j%6?-79:-72,j%6?'#a0cebf65':'#fbd693a6',1);
+  end()
+ }
+ dot(0,0,68,'#95d7d65f',.9);
+ g.rotate(clamp(balls.reduce((a,b)=>a+b.a,0)/cap,-2,2)*.91);
+ for(let j=0;j<8;j++){
+  local(0,0,j*tau/8);
+  let r=j===0?86:j%2?27:46;
+  g.beginPath();g.moveTo(-5,0);g.lineTo(0,-r);g.lineTo(0,0);paint(j?'#bbdcd581':'#ffe698ce');
+  g.beginPath();g.moveTo(5,0);g.lineTo(0,-r);g.lineTo(0,0);paint(j?'#6cb3aa61':'#c77842cd');
+  end()
+ }
+ pin(0,0,8);end();
+ let hot=balls[sun],sx=hot.x+L*sin(hot.a),sy=Y+L*cos(hot.a);
+ halo(sx,223,115,['#ffbf625a','#fdaa4600'],.17);
+ for(let b of balls){
+  let x=b.x+L*sin(b.a),y=Y+L*cos(b.a);
+  halo(x,227,76,['#010303c0','#00101400'],.12);
+  for(let j of [-1,1]){
+   const ax=b.x+j*33,ay=Y+11,u=x+j*10,v=y-60;
+   line(ax,ay,u,v,'#000a',4);line(ax,ay,u,v,grad(ax,ay,u,v,brass),2.4);
+   line(ax-.6,ay,u-.6,v,'#ffe4ad8c',.7)
+  }
+ }
+ balls.forEach((b,i)=>{
+  let x=b.x+L*sin(b.a),y=Y+L*cos(b.a);
+  local(x,y);
+  shaft(-10,-76,20,18,nickel);shaft(-15,-68,30,10);shaft(-18,-62,36,6);
+  g.drawImage(globes[i],-64,-64,128,128);
+  if(b.lit>.004){
+   g.globalCompositeOperation='lighter';g.globalAlpha=b.lit;
+   halo(0,0,123,['#fc7c28','#b93b07b5','#ff96302a','#ffda7c00']);
+   dot(0,0,59,'#ffc463be',2);
+   halo(0,0,48,['#fffddb','#ffc36a','#ff8b1d51','#eb680100']);
+   for(let j=0;j<66;j++){
+    let a=tau*j/66+clock*.22,r=36+sin(j*73+clock*1.7)*6;
+    line(22*cos(a),22*sin(a),r*cos(a),r*sin(a),'#ffc27088',.82)
+   }
+   end();local(x,y);g.globalAlpha=b.lit;
+   halo(0,0,22,['#fffff4','#fffecb','#fff1a5','#ffbc39']);
+   glint(-29,-39,10,'#ffffd9')
+  }
+  end();
+  if(flash>.015){
+   let level=max(0,1-abs(1-flash-abs(sun-i)*.095)*3);
+   if(level){local(b.x,Y-4);g.globalCompositeOperation='lighter';g.globalAlpha=level;halo(0,0,26,['#ff9239','#ffa51500']);end()}
+  }
+ });
+ // The bed reflects the position of the little sun.
+ let k=clamp(sx,-316,316),v=228+sqrt(1-k*k/119716)*34;
+ halo(k,v,84,['#ffce75ac','#e68d3100'],.16);glint(k,v,7,'#fff3bb')
+}
+function setSun(i){if(sun!==i){sun=i;flash=1}}
+function drive(which,angle){
+ for(let i=0;i<5;i++){
+  balls[i].a=(angle<0?i<=which:i>=which)?angle:0;
+  balls[i].v=0;
+ }
+ setSun(angle<0?0:4);
+ still=0
+}
+function pluck(which,side){
+ drive(which,side*cap*.86);
+ if(motion.matches){drive(4-which,-side*cap*.42);balls.forEach((b,i)=>b.lit=+(i===sun));flash=0}
+ render()
+}
+function step(dt){
+ if(!held){
+  for(let b of balls){
+   b.v+=(-9.5*sin(b.a)-.075*b.v)*dt;
+   b.a+=b.v*dt;
+   if(abs(b.a)>cap){b.a=Math.sign(b.a)*cap;b.v*=-.16}
+  }
+  // Project angular overlaps and propagate speed through a touching row.
+  for(let k=0;k<6;k++){
+   for(let j=0;j<4;j++){
+    let i=k%2?3-j:j, a=balls[i],b=balls[i+1],ov=a.a-b.a;
+    if(ov>0){
+     a.a-=ov*.5;b.a+=ov*.5;
+     if(a.v>b.v){
+      let vel=a.v;a.v=b.v;b.v=vel;
+      if(abs(a.v-b.v)>.04 && ((a.v<0&&i===0)||(b.v>0&&i===3)))setSun(i===0?0:4)
+     }
+    }
+   }
+  }
+  still+=dt;
+  if(still>13&&!motion.matches&&balls.every(b=>abs(b.a)+abs(b.v)<.15))pluck(0,-1)
+ }
+ for(let i=0;i<5;i++){
+  let b=balls[i],p=flash>.94?2:sun;
+  b.lit+=(+(i===p)-b.lit)*(1-exp(-18*dt))
+ }
+ flash=max(0,flash-dt*2.2);
+ clock+=dt
+}
+function coords(e){return [e.clientX/s-W/2,e.clientY/s-H/2]}
+el.onpointerdown=e=>{
+ if(held||e.button!==0)return;
+ let [x,y]=coords(e),best=Infinity,n=0;
+ balls.forEach((b,i)=>{
+  let d=Math.hypot(b.x+L*sin(b.a)-x,Y+L*cos(b.a)-y);
+  if(d<best){best=d;n=i}
+ });
+ el.setPointerCapture(e.pointerId);
+ held={id:e.pointerId,x,y,n,a:balls[n].a,moved:false};
+};
+el.onpointermove=e=>{
+ if(!held||e.pointerId!==held.id)return;
+ let [x,y]=coords(e),dx=x-held.x;
+ if(abs(dx)<3/s&&!held.moved)return;
+ held.moved=true;
+ let a=asin(clamp(sin(held.a)+dx/L,-sin(cap),sin(cap)));
+ drive(held.n,a);
+ if(motion.matches)balls.forEach((b,i)=>b.lit=+(i===sun));
+ render()
+};
+function release(e){
+ if(!held||e.pointerId!==held.id)return;
+ let {n,x,moved}=held;held=null;
+ if(!moved&&e.type==='pointerup')pluck(n,x<0?-1:1);
+ else if(motion.matches){
+  const a=balls[n].a;
+  drive(4-n,-a);balls.forEach((b,i)=>b.lit=+(i===sun));flash=0;render()
+ }
+}
+el.onpointercancel=el.onlostpointercapture=el.onpointerup=release;
+window.onkeydown=e=>{
+ if(e.repeat)return;
+ if(e.key.toLowerCase()==='s'&&!e.ctrlKey&&!e.metaKey){const a=document.createElement('a');a.download='borrowed-sun.png';a.href=el.toDataURL('image/png');a.click();return}
+ if(held)return;
+ if(e.key==='ArrowLeft')pluck(e.shiftKey?1:0,-1);
+ else if(e.key==='ArrowRight')pluck(e.shiftKey?3:4,1);
+ else if(e.key===' ')pluck(sun===4?0:4,sun===4?-1:1)
+};
+let prev=0;
+function loop(t){
+ let delta=min(.035,(t-prev)*.001);prev=t;
+ if(!motion.matches){
+  let n=max(1,Math.ceil(delta*220));for(let j=0;j<n;j++)step(delta/n);render()
+ }
+ requestAnimationFrame(loop)
+}
+function start(){drive(0,-.85*cap);balls.forEach((b,i)=>b.lit=+(i===sun));flash=0;render()}
+window.onresize=resize;motion.addEventListener('change',start);
+resize();start();requestAnimationFrame(loop)
+</script></body></html>
